@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tarmoqlararo ekran</title>
+<meta name="claude:search" content="Tarmoqlararo ekran (firewall) mavzusini o'zbek tilida tushuntiradigan interaktiv sahifa. Firewall qoidalarini o'zgartirib paketlar o'tishini sinab ko'rish, 10 ta mashhur firewallni (Palo Alto, Fortinet, Check Point, Cisco, Juniper, Sophos, SonicWall, WatchGuard, pfSense, OPNsense) solishtirish va institut uchun eng mosini ustuvorliklar bo'yicha hisoblash mumkin. Qorong'u fonda harakatlanuvchi gradiyentlar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Unbounded:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Reja: qorong'u dunyo, olov gradiyenti (qizil-amber) himoya devori ma'nosida, zumrad ruxsat, kobalt-siyon ma'lumot uchun. Tartib: hero, sinov, turlar, top 10, jadval, institut hisoblagichi, manbalar. */
+:root{
+  --bg:#080d1a; --line:rgba(255,255,255,.09); --ink:#eef2fb; --mut:#9ba8c4;
+  --f1:#ff4d5e; --f2:#ffb347; --g1:#14d6a0; --g2:#1d9bf0; --b1:#3d7bff; --b2:#22d3ee;
+  --ok:#2fe0a0; --bad:#ff5a5f; --warn:#ffc24a;
+  --fire:linear-gradient(135deg,#ff4d5e,#ffb347); --mint:linear-gradient(135deg,#14d6a0,#1d9bf0); --ice:linear-gradient(135deg,#3d7bff,#22d3ee);
+  --display:"Unbounded","Manrope",system-ui,sans-serif; --body:"Manrope",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--body);min-height:100%;overflow-x:hidden}
+h1,h2,h3{text-wrap:balance;font-family:var(--display);font-weight:700;line-height:1.15}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--b2)}
+:focus-visible{outline:2px solid var(--b2);outline-offset:3px;border-radius:8px}
+.wrap{width:min(1100px,100% - 32px);margin-inline:auto}
+section{padding:52px 0}
+.kicker{font:600 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin-bottom:14px}
+h2{font-size:clamp(24px,4vw,36px);margin-bottom:12px}
+.lead{color:var(--mut);max-width:64ch;margin-bottom:26px}
+.card{border-radius:24px;border:1px solid var(--line);background:rgba(15,22,41,.74);backdrop-filter:blur(10px);padding:20px}
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+.blob{position:absolute;width:55vmax;height:55vmax;border-radius:50%;filter:blur(90px);opacity:.36;will-change:transform}
+.b1{background:radial-gradient(circle,var(--f1),transparent 65%);left:-15vmax;top:-12vmax;animation:d1 22s ease-in-out infinite alternate}
+.b2{background:radial-gradient(circle,var(--f2),transparent 65%);right:-20vmax;top:30vh;opacity:.22;animation:d2 26s ease-in-out infinite alternate}
+.b3{background:radial-gradient(circle,var(--b1),transparent 65%);left:10vw;bottom:-25vmax;animation:d3 30s ease-in-out infinite alternate}
+@keyframes d1{to{transform:translate(35vw,22vh) scale(1.2)}}
+@keyframes d2{to{transform:translate(-30vw,-18vh) scale(.85)}}
+@keyframes d3{to{transform:translate(28vw,-30vh) scale(1.15)}}
+@keyframes swap{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+
+<header class="wrap hero">
+<style>
+.hero{padding:60px 0 16px}
+.hero h1{font-size:clamp(34px,7vw,66px);letter-spacing:-.02em;margin-bottom:18px}
+.shine{background:linear-gradient(100deg,#ff4d5e,#ffb347,#14d6a0,#22d3ee,#3d7bff,#ff4d5e);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 9s linear infinite}
+@keyframes shine{to{background-position:300% 0}}
+.hero p{font-size:clamp(17px,2.2vw,21px);color:#cdd6ea;max-width:58ch}
+.nav{position:sticky;top:8px;z-index:5;display:flex;gap:8px;overflow-x:auto;padding:8px;border-radius:999px;border:1px solid var(--line);background:rgba(8,13,26,.72);backdrop-filter:blur(12px);scrollbar-width:none;margin-block:14px 0}
+.nav a{flex:none;padding:8px 16px;border-radius:999px;color:var(--mut);text-decoration:none;font-weight:700;font-size:14px;transition:.25s}
+.nav a:hover{color:var(--ink);background:rgba(255,255,255,.08)}
+</style>
+<div class="kicker">Kompyuter tarmoqlari · tarmoq xavfsizligi</div>
+<h1>Tarmoqlararo ekran:<br><span class="shine">firewall</span></h1>
+<p>Firewall tarmoqqa kirayotgan va chiqayotgan paketlarni qoidalar bo'yicha o'tkazadi yoki to'sadi. Avval qoidalarni o'zingiz o'zgartirib ko'ring, keyin 10 ta firewallni solishtirib, institut uchun eng mosini toping.</p>
+<nav class="nav" aria-label="Bo'limlar"><a href="#lab">Sinov</a><a href="#types">Turlari</a><a href="#top">Top 10</a><a href="#cmp">Jadval</a><a href="#opt">Institut uchun</a><a href="#src">Manbalar</a></nav>
+</header>
+
+<section id="lab" class="wrap">
+<style>
+.lab{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:18px}
+@media (max-width:900px){.lab{grid-template-columns:1fr}}
+svg.fw{width:100%;height:auto;display:block}
+.nd rect{fill:#15203a;stroke:rgba(255,255,255,.25);stroke-width:1.5}
+.nd text{fill:var(--ink);font:600 12px var(--body);text-anchor:middle}
+.nd .sub{fill:var(--mut);font:400 10px var(--mono)}
+.wall rect.body{fill:url(#wg);stroke:none;filter:drop-shadow(0 0 14px rgba(255,90,80,.55))}
+.wall .brick{stroke:rgba(8,13,26,.55);stroke-width:2}
+.wall text{fill:#190a0c;font:700 12px var(--display);text-anchor:middle}
+.wall.allow rect.body{filter:drop-shadow(0 0 22px rgba(47,224,160,.9))}
+.wall.deny rect.body{filter:drop-shadow(0 0 22px rgba(255,90,95,1))}
+.wire{stroke:rgba(255,255,255,.2);stroke-width:2;stroke-dasharray:4 6;fill:none}
+#pk{transition:none}
+.packets{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-top:14px}
+.pb{padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.05);text-align:left;font-size:14px;font-weight:600;line-height:1.35;transition:.2s}
+.pb:hover:not(:disabled){background:rgba(255,255,255,.12);transform:translateY(-2px)}
+.pb small{display:block;font:500 11px var(--mono);color:var(--mut);margin-top:3px}
+.pb:disabled{opacity:.5;cursor:progress}
+.rules h3{font-size:17px;margin-bottom:4px}
+.rules .sm{font-size:13px;color:var(--mut);margin-bottom:12px}
+.rl{display:grid;gap:7px;list-style:none;padding:0}
+.rr{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:center;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:13px;transition:background .3s,border-color .3s}
+.rr.hit{border-color:var(--warn);background:rgba(255,194,74,.14)}
+.rr .no{font:700 12px var(--mono);color:var(--mut)}
+.up{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-size:12px;line-height:1}
+.up:hover{background:rgba(255,255,255,.14)}
+.tg{padding:6px 10px;border-radius:99px;border:0;font:700 11px var(--mono);letter-spacing:.04em;color:#06101f;min-width:84px}
+.tg.a{background:linear-gradient(135deg,#14d6a0,#7ff0c8)}
+.tg.d{background:linear-gradient(135deg,#ff4d5e,#ff9aa4)}
+.rtxt{display:flex;gap:8px;align-items:center}
+.rtxt b{font-weight:600}
+.rb{display:flex;align-items:center;gap:8px;min-width:0}
+.res{margin-top:14px;padding:14px 16px;border-radius:14px;font-size:14px;border:1px solid var(--line);background:rgba(255,255,255,.04);min-height:70px}
+.res.a{border-color:rgba(47,224,160,.6);background:rgba(47,224,160,.1)}
+.res.d{border-color:rgba(255,90,95,.6);background:rgba(255,90,95,.1)}
+.res b{display:block;margin-bottom:3px;font-size:15px}
+.cnt{display:flex;gap:14px;margin-top:10px;font:600 12px var(--mono);color:var(--mut)}
+.cnt span b{color:var(--ink)}
+</style>
+<div class="kicker">01 · Sinov</div>
+<h2>Qoidalarni o'zgartiring, paket nima qilishini ko'ring</h2>
+<p class="lead">Firewall qoidalarni yuqoridan pastga tekshiradi va birinchi mos kelganini qo'llaydi. Pastdagi paketni yuboring. Keyin qoida tartibini ▲ bilan almashtirib yoki ruxsatni to'sishga o'zgartirib, natija qanday o'zgarishini ko'ring.</p>
+<div class="lab">
+<div class="card">
+<svg class="fw" viewBox="0 0 640 288" role="img" aria-label="Internet, firewall, o'quv serveri va institut tarmog'i sxemasi">
+<defs><linearGradient id="wg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4d5e"/><stop offset="1" stop-color="#ffb347"/></linearGradient></defs>
+<path class="wire" d="M120 135 H300"/><path class="wire" d="M340 100 L480 62"/><path class="wire" d="M340 170 L480 205"/>
+<g class="nd"><rect x="20" y="100" width="100" height="70" rx="14"/><text x="70" y="132">Internet</text><text class="sub" x="70" y="150">tashqi tarmoq</text></g>
+<g class="nd"><rect x="480" y="28" width="140" height="68" rx="14"/><text x="550" y="58">O'quv serveri</text><text class="sub" x="550" y="76">DMZ · sayt</text></g>
+<g class="nd"><rect x="480" y="170" width="140" height="74" rx="14"/><text x="550" y="203">Institut LAN</text><text class="sub" x="550" y="221">101-103 xonalar</text></g>
+<g class="wall" id="wall"><rect class="body" x="300" y="22" width="40" height="226" rx="10"/>
+<g class="brick"><path d="M300 60H340M300 98H340M300 136H340M300 174H340M300 212H340"/><path d="M320 22V60M310 60V98M330 60V98M320 98V136M310 136V174M330 136V174M320 174V212M310 212V248M330 212V248" /></g>
+<text x="320" y="272">FIREWALL</text></g>
+<circle id="pk" cx="70" cy="135" r="0" fill="#22d3ee"/>
+</svg>
+<div class="packets" id="packets"></div>
+<div class="res" id="res" aria-live="polite"><b>Paket tanlang</b>Natija shu yerda ko'rinadi.</div>
+<div class="cnt"><span>O'tdi: <b id="cA">0</b></span><span>To'sildi: <b id="cD">0</b></span></div>
+</div>
+<div class="card rules">
+<h3>Qoidalar jadvali</h3>
+<p class="sm">▲ qoidani yuqoriga ko'chiradi. Yashil/qizil tugma ruxsat va to'sishni almashtiradi.</p>
+<ol class="rl" id="rl"></ol>
+</div>
+</div>
+</section>
+
+<section id="types" class="wrap">
+<style>
+.tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.tc{border-radius:22px;border:1px solid var(--line);background:rgba(15,22,41,.74);padding:20px;position:relative;overflow:hidden}
+.tc::before{content:"";position:absolute;inset:0 0 auto 0;height:5px;background:var(--gr)}
+.tc .lv{font:700 11px var(--mono);letter-spacing:.1em;color:var(--mut);margin-bottom:10px;text-transform:uppercase}
+.tc h3{font-size:18px;margin-bottom:8px}
+.tc p{font-size:14px;color:#cdd6ea}
+.tc .osi{display:flex;gap:4px;margin-top:14px}
+.tc .osi i{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.1)}
+.tc .osi i.on{background:var(--gr);animation:pulse 3s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.55}}
+.tn{margin-top:14px;font-size:13px;color:var(--mut)}
+</style>
+<div class="kicker">02 · Turlari</div>
+<h2>Firewall nimalarni ko'ra oladi</h2>
+<p class="lead">Rivojlanish bosqichlari ketma-ket kuchayib borgan. Ostidagi chiziqlar OSI modelining 7 qatlamidan qaysilarini tushunishini ko'rsatadi.</p>
+<div class="tgrid" id="tgrid"></div>
+<p class="tn">Veb-ilova uchun alohida WAF ham bor. U faqat sayt hujumlarini (masalan SQL injection) to'sadi va oddiy firewalldan farq qiladi.</p>
+</section>
+
+<section id="top" class="wrap">
+<style>
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.ch{padding:10px 18px;border-radius:999px;border:1px solid var(--line);background:rgba(15,22,41,.72);font-weight:700;font-size:14px;transition:.25s}
+.ch[aria-pressed="true"]{background:var(--fire);color:#190a0c;border-color:transparent}
+.fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.fc{border-radius:24px;border:1px solid var(--line);background:rgba(15,22,41,.78);backdrop-filter:blur(8px);padding:20px;display:flex;flex-direction:column;gap:10px;position:relative;overflow:hidden;animation:swap .5s ease both}
+.fc::before{content:"";position:absolute;inset:0 0 auto 0;height:5px;background:var(--gr)}
+.fc .top{display:flex;gap:12px;align-items:center}
+.rank{font:700 26px var(--display);background:var(--gr);-webkit-background-clip:text;background-clip:text;color:transparent;min-width:44px}
+.fc h3{font:700 18px/1.25 var(--body)}
+.fc h3 small{display:block;font:500 12px var(--mono);color:var(--mut);margin-top:2px}
+.badge{display:inline-block;font:700 10px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:5px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mut)}
+.badge.gl{color:#06101f;background:var(--ice);border:0}
+.badge.os{color:#06101f;background:var(--mint);border:0}
+.fc .tag{font-weight:700;font-size:15px}
+.fc dl{display:grid;gap:8px;font-size:14px}
+.fc dt{font:700 11px var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.fc dt.p{color:var(--ok)}.fc dt.m{color:var(--bad)}.fc dt.n{color:var(--warn)}.fc dt.w{color:var(--b2)}
+.fc dd{margin:2px 0 0;color:#cdd6ea}
+.ver{margin-top:auto;padding:10px 12px;border-radius:12px;font-size:13px;font-weight:700;display:flex;justify-content:space-between;gap:10px;background:rgba(255,255,255,.05)}
+.ver span:last-child{font-family:var(--mono);color:var(--ink)}
+.ver.v1{background:rgba(47,224,160,.14);color:#bff5de}.ver.v2{background:rgba(255,194,74,.12);color:#ffe3a3}.ver.v3{background:rgba(255,90,95,.1);color:#ffc9cb}
+.note{font-size:13px;color:var(--mut);margin-top:16px;max-width:80ch}
+</style>
+<div class="kicker">03 · Top 10</div>
+<h2>O'nta mashhur firewall</h2>
+<p class="lead">Ro'yxat bozordagi mavqe va keng tan olinganlik bo'yicha tuzildi, institut uchun mosligi bo'yicha emas. Har kartaning pastida institut uchun qisqa xulosa bor.</p>
+<div class="chips" id="chips" role="group" aria-label="Filtr">
+<button class="ch" data-f="all" aria-pressed="true">Hammasi</button>
+<button class="ch" data-f="c" aria-pressed="false">Tijorat (pullik)</button>
+<button class="ch" data-f="o" aria-pressed="false">Ochiq kodli (bepul)</button>
+</div>
+<div class="fg" id="fg"></div>
+<p class="note">Gartner belgilari 2025–2026 yillardagi "Hybrid Mesh Firewall" Magic Quadrant natijalariga tayanadi. Narxlar taxminiy va o'zgarishi mumkin. Cisco bo'yicha Gartner o'rnini aniq tasdiqlay olmadim, shuning uchun belgi qo'ymadim.</p>
+</section>
+
+<section id="cmp" class="wrap">
+<style>
+.tw{overflow-x:auto;border-radius:20px;border:1px solid var(--line);background:rgba(15,22,41,.74)}
+table.cm{width:100%;min-width:720px;border-collapse:collapse;font-size:14px}
+.cm th{padding:12px 10px;text-align:center;font:700 12px var(--mono);letter-spacing:.05em;color:var(--mut);border-bottom:1px solid var(--line);background:rgba(255,255,255,.04)}
+.cm th:first-child{text-align:left;padding-left:16px}
+.cm th button{background:none;border:0;font:inherit;color:inherit;text-transform:uppercase;letter-spacing:inherit}
+.cm th button:hover,.cm th button[aria-pressed="true"]{color:var(--ink)}
+.cm td{padding:6px;text-align:center;border-top:1px solid var(--line)}
+.cm td:first-child{text-align:left;padding:10px 16px;font-weight:700;white-space:nowrap}
+.cell{display:inline-block;width:100%;padding:9px 0;border-radius:10px;font:700 13px var(--mono);color:#06101f}
+</style>
+<div class="kicker">04 · Jadval</div>
+<h2>Besh mezon bo'yicha yonma-yon</h2>
+<p class="lead">1 dan 5 gacha taxminiy baho. Sarlavhani bossangiz, shu mezon bo'yicha tartiblanadi. Baholar manbalardagi xulosalarga tayangan, lekin muallifning umumlashtirishi, rasmiy reyting emas.</p>
+<div class="tw"><table class="cm" id="cm"></table></div>
+</section>
+
+<section id="opt" class="wrap">
+<style>
+.opt{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:18px}
+@media (max-width:900px){.opt{grid-template-columns:1fr}}
+.sl{display:grid;gap:14px;margin:14px 0}
+.sl label{display:flex;justify-content:space-between;font-weight:600;font-size:14px;margin-bottom:6px}
+.sl label b{font:700 13px var(--mono);color:var(--f2)}
+input[type=range]{width:100%;accent-color:#ffb347;height:6px}
+.pre{display:flex;gap:8px;flex-wrap:wrap}
+.pre button{padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.05);font-size:13px;font-weight:700;transition:.2s}
+.pre button:hover{background:rgba(255,255,255,.12)}
+.lb{position:relative}
+.lr{position:absolute;left:0;right:0;height:50px;display:grid;grid-template-columns:30px 150px 1fr 52px;gap:10px;align-items:center;transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+@media (max-width:520px){.lr{grid-template-columns:24px 110px 1fr 46px;gap:6px}}
+.lr .rk{font:700 14px var(--mono);color:var(--mut);text-align:center}
+.lr .nm{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lr .tr{height:16px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.lr .fl{height:100%;border-radius:99px;background:var(--fire);transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.lr.o .fl{background:var(--mint)}
+.lr .sc{font:700 13px var(--mono);text-align:right}
+.lr.first .nm{color:var(--f2)}
+.win{margin-top:16px;padding:14px 16px;border-radius:16px;background:linear-gradient(120deg,rgba(255,77,94,.16),rgba(255,179,71,.14));border:1px solid rgba(255,179,71,.4);font-size:15px}
+.rec{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:22px}
+.rc{border-radius:22px;padding:22px;color:#06101f;background:var(--gr);background-size:200% 200%;animation:flow 8s ease-in-out infinite alternate}
+@keyframes flow{to{background-position:100% 100%}}
+.rc .lv{font:700 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;opacity:.75;margin-bottom:8px}
+.rc h3{font-size:20px;margin-bottom:8px}
+.rc p{font-weight:600;font-size:14px}
+.extra{margin-top:18px;padding:16px 18px;border-radius:16px;border:1px dashed rgba(255,255,255,.22);background:rgba(255,255,255,.04);font-size:14px;color:#cdd6ea}
+</style>
+<div class="kicker">05 · Institut uchun</div>
+<h2>Sizga qaysi biri mos?</h2>
+<p class="lead">Ustuvorliklaringizni surib chiqing. Reyting shu zahoti qayta tartiblanadi. Boshlang'ich holat institut uchun: byudjet cheklangan, o'qish muhim.</p>
+<div class="opt">
+<div class="card">
+<div class="pre" id="pre" role="group" aria-label="Tayyor variantlar"></div>
+<div class="sl" id="sl"></div>
+</div>
+<div class="card"><div class="lb" id="lb"></div><div class="win" id="win" aria-live="polite"></div></div>
+</div>
+<div class="rec">
+<div class="rc" style="--gr:var(--mint)"><div class="lv">Dars va laboratoriya</div><h3>pfSense yoki OPNsense</h3><p>Virtual mashinada (VirtualBox, VMware) o'rnatiladi. Hamma talaba o'z firewallini yig'ib, qoida yozib, VLAN va VPN sozlab ko'radi. Bepul.</p></div>
+<div class="rc" style="--gr:var(--ice)"><div class="lv">Institutning internet chegarasi</div><h3>OPNsense (+ Zenarmor)</h3><p>Dastur bepul, qurilmani oddiy kompyuterda ham yig'ish mumkin. Talabalar uchun saytlarni va torrentni filtrlash Zenarmor bilan osonlashadi.</p></div>
+<div class="rc" style="--gr:var(--fire)"><div class="lv">Byudjet va mutaxassis bor bo'lsa</div><h3>Fortinet FortiGate</h3><p>Tijorat firewalllar ichida narxi pastroq, kichik modellari taxminan $300–600 dan. Sertifikatlangan yordam va tayyor hisobotlar kerak bo'lsa mos.</p></div>
+</div>
+<div class="extra"><b>Ro'yxatga kirmagan variantlar.</b> MikroTik RouterOS va Linux'ning nftables/iptables'i ham ko'p ishlatiladi va arzon yoki bepul. Ular haqida bu yerda ma'lumot qidirib tekshirmadim, shuning uchun baholamadim. Wireshark va monitoring dasturlari bilan birga ishlatilsa, firewall natijasini ko'rish osonlashadi.</div>
+</section>
+
+<section id="src" class="wrap">
+<style>
+.srcl{display:grid;gap:8px;list-style:none;padding:0;font-size:14px}
+.srcl li{padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.foot{padding:20px 0 60px;color:var(--mut);font-size:13px;max-width:80ch}
+</style>
+<div class="kicker">06 · Manbalar</div>
+<h2>Qayerdan olindi</h2>
+<ul class="srcl">
+<li><a href="https://www.gartner.com/en/documents/6871166" target="_blank" rel="noopener">Gartner: Hybrid Mesh Firewall Magic Quadrant (2025)</a>. Palo Alto, Fortinet va Check Point yetakchilar sifatida o'z sahifalarida ham e'lon qilingan.</li>
+<li><a href="https://www.esecurityplanet.com/cybersecurity/fortinet-vs-palo-alto-networks" target="_blank" rel="noopener">eSecurity Planet: Fortinet va Palo Alto taqqoslash (2026)</a>. Narx diapazonlari.</li>
+<li><a href="https://www.esecurityplanet.com/products/top-ngfw/" target="_blank" rel="noopener">eSecurity Planet: 9 ta eng yaxshi NGFW (2026)</a>. Check Point va Cisco xususiyatlari.</li>
+<li><a href="https://www.networkworld.com/article/3650016/top-7-next-generation-firewall-vendors.html" target="_blank" rel="noopener">Network World: NGFW sotuvchilari</a>. IDC bo'yicha to'rt yirik sotuvchi.</li>
+<li><a href="https://www.zenarmor.com/docs/network-security-tutorials/best-firewalls-for-schools" target="_blank" rel="noopener">Zenarmor: maktablar uchun firewalllar</a>. Zenarmor o'zi OPNsense uchun plagin sotadi, shuning uchun bu manbada manfaatdorlik bor.</li>
+<li><a href="https://www.peerspot.com/products/comparisons/opnsense_vs_pfsense" target="_blank" rel="noopener">PeerSpot: pfSense va OPNsense</a> va <a href="https://pfsense.org/about-pfsense/features.html" target="_blank" rel="noopener">pfSense rasmiy sayti</a>. Narx va o'rnatishlar soni.</li>
+</ul>
+<p class="foot">Baholar va "institut uchun" xulosalar muallifning umumlashtirishi. Qaror qilishdan oldin sotuvchidan joriy narx va litsenziya shartlarini so'rang.</p>
+</section>
+
+<script>
+(function(){
+var $=function(s){return document.querySelector(s)};
+var $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
+
+/* 01 SINOV */
+var RULES=[
+ {id:"R1",t:"Internet → O'quv serveri, port 443 (sayt)",m:function(p){return p.from==="net"&&p.to==="srv"&&p.port===443},a:true},
+ {id:"R2",t:"Institut → Internet, port 6881 (torrent)",m:function(p){return p.from==="lan"&&p.to==="net"&&p.port===6881},a:false},
+ {id:"R3",t:"Institut → Internet, port 80 va 443 (veb)",m:function(p){return p.from==="lan"&&p.to==="net"&&(p.port===80||p.port===443)},a:true},
+ {id:"R4",t:"Institut → Internet, port 53 (DNS)",m:function(p){return p.from==="lan"&&p.to==="net"&&p.port===53},a:true},
+ {id:"R5",t:"Internet → Institut LAN, hammasi",m:function(p){return p.from==="net"&&p.to==="lan"},a:false},
+ {id:"R6",t:"Boshqa hamma narsa (standart qoida)",m:function(){return true},a:false}
+];
+var PK=[
+ {t:"Talaba sayt ochadi",d:"Institut → Internet · TCP 443",from:"lan",to:"net",port:443},
+ {t:"Talaba torrent yuklaydi",d:"Institut → Internet · TCP 6881",from:"lan",to:"net",port:6881},
+ {t:"Tashqaridan o'quv saytiga kirish",d:"Internet → Server · TCP 443",from:"net",to:"srv",port:443},
+ {t:"Tashqaridan serverga SSH urinish",d:"Internet → Server · TCP 22",from:"net",to:"srv",port:22},
+ {t:"Tashqaridan kompyuterga ulanish",d:"Internet → LAN · TCP 3389",from:"net",to:"lan",port:3389},
+ {t:"Talaba DNS so'raydi",d:"Institut → Internet · UDP 53",from:"lan",to:"net",port:53}
+];
+var PT={net:[120,135],srv:[480,62],lan:[480,207],fw:[320,135]};
+var busy=false,cA=0,cD=0;
+function drawRules(hit){
+  $("#rl").innerHTML=RULES.map(function(r,i){
+    return '<li class="rr'+(hit===r.id?" hit":"")+'"><span class="no">'+(i+1)+'</span><span class="rb"><button class="up" data-i="'+i+'" aria-label="Qoidani yuqoriga ko\'chirish"'+(i===0?" disabled":"")+'>▲</button><span>'+r.t+'</span></span><button class="tg '+(r.a?"a":"d")+'" data-id="'+r.id+'" aria-label="'+r.id+' ruxsat yoki to\'sish">'+(r.a?"RUXSAT":"TO'SISH")+'</button></li>';
+  }).join("");
+  $$(".up").forEach(function(b){b.addEventListener("click",function(){var i=+b.dataset.i;var t=RULES[i];RULES[i]=RULES[i-1];RULES[i-1]=t;drawRules()})});
+  $$(".tg").forEach(function(b){b.addEventListener("click",function(){RULES.forEach(function(r){if(r.id===b.dataset.id)r.a=!r.a});drawRules()})});
+}
+function tween(a,b,ms,cb){var t0=performance.now();var pk=$("#pk");pk.setAttribute("r",7);(function f(t){var k=Math.min(1,(t-t0)/ms);var e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;pk.setAttribute("cx",a[0]+(b[0]-a[0])*e);pk.setAttribute("cy",a[1]+(b[1]-a[1])*e);if(k<1)requestAnimationFrame(f);else cb()})(t0)}
+function send(p){
+  if(busy)return;busy=true;$$(".pb").forEach(function(b){b.disabled=true});
+  var rule=null;for(var i=0;i<RULES.length;i++){if(RULES[i].m(p)){rule=RULES[i];break}}
+  var pk=$("#pk");pk.setAttribute("fill","#22d3ee");
+  tween(PT[p.from],PT.fw,650,function(){
+    var wall=$("#wall");wall.setAttribute("class","wall "+(rule.a?"allow":"deny"));
+    drawRules(rule.id);
+    var r=$("#res");r.className="res "+(rule.a?"a":"d");
+    r.innerHTML="<b>"+(rule.a?"O'TDI":"TO'SILDI")+" · "+rule.id+" qoidasi</b>"+(rule.id==="R6"?"Hech qaysi aniq qoidaga mos kelmadi, standart qoida to'sdi. Shuning uchun ruxsatlar aniq yozilishi kerak.":"Birinchi mos kelgan qoida: "+rule.t+".");
+    if(rule.a){cA++;pk.setAttribute("fill","#2fe0a0");tween(PT.fw,PT[p.to],650,done)}
+    else{cD++;pk.setAttribute("fill","#ff5a5f");var n=0;(function g(){n++;pk.setAttribute("r",7+n*1.6);pk.setAttribute("opacity",1-n/14);if(n<14)requestAnimationFrame(g);else{pk.setAttribute("opacity",1);done()}})()}
+  });
+  function done(){
+    $("#cA").textContent=cA;$("#cD").textContent=cD;
+    setTimeout(function(){$("#pk").setAttribute("r",0);$("#wall").setAttribute("class","wall");busy=false;$$(".pb").forEach(function(b){b.disabled=false})},350);
+  }
+}
+$("#packets").innerHTML=PK.map(function(p,i){return '<button class="pb" data-i="'+i+'">'+p.t+'<small>'+p.d+'</small></button>'}).join("");
+$$(".pb").forEach(function(b){b.addEventListener("click",function(){send(PK[+b.dataset.i])})});
+drawRules();
+
+/* 02 TURLAR */
+var TY=[
+ {lv:"1-bosqich",n:"Paket filtr",p:"Har paketni alohida ko'radi: kimdan, kimga, qaysi port. Tez va oddiy, lekin ulanish tarixini bilmaydi.",osi:[3,4],gr:"var(--ice)"},
+ {lv:"2-bosqich",n:"Holatli (stateful)",p:"Ulanishni eslab qoladi. Ichkaridan boshlangan ulanish javobini o'tkazadi, tashqaridan o'zboshimcha kelgan paketni to'sadi.",osi:[3,4],gr:"var(--mint)"},
+ {lv:"3-bosqich",n:"NGFW",p:"Ilovani (Telegram, YouTube, torrent), foydalanuvchini va hujum belgilarini (IPS) taniydi. Shifrlangan trafikni ham tekshirishi mumkin.",osi:[3,4,5,6,7],gr:"var(--fire)"},
+ {lv:"Kichik tarmoq uchun",n:"UTM",p:"Firewall, antivirus, veb-filtr va VPN bitta qurilmada. Sozlash oson, shuning uchun kichik va o'rta tarmoqqa qulay.",osi:[3,4,5,6,7],gr:"linear-gradient(135deg,#ffb347,#14d6a0)"}
+];
+$("#tgrid").innerHTML=TY.map(function(t){
+  var bars="";for(var i=1;i<=7;i++)bars+='<i class="'+(t.osi.indexOf(i)>-1?"on":"")+'"></i>';
+  return '<div class="tc" style="--gr:'+t.gr+'"><div class="lv">'+t.lv+'</div><h3>'+t.n+'</h3><p>'+t.p+'</p><div class="osi" title="OSI qatlamlari 1 dan 7 gacha">'+bars+'</div></div>';
+}).join("");
+
+/* 03 TOP 10 */
+var F=[
+ {n:"Palo Alto Networks",s:"PA-Series",t:"c",gl:"Gartner: yetakchi",tag:"Ilovalarni chuqur taniydi, bitta platformada boshqaradi",pl:"Chuqur nazorat, Strata yagona boshqaruvi, har muhitga mos variantlar",mn:"Narxi yuqori, malakali jamoa kerak",pr:"Eng kichik modellar taxminan $1000–1800 dan",who:"Yirik korxona, bank, data center",v:3,vt:"Ortiqcha: qimmat va murakkab",gr:"var(--fire)",sc:[1,3,5,2,5]},
+ {n:"Fortinet FortiGate",s:"FortiGate",t:"c",gl:"Gartner: yetakchi",tag:"Narx va tezlik nisbati eng yaxshi tijorat variant",pl:"Maxsus ASIC chiplari, SD-WAN o'rnatilgan, kichik modellar arzon",mn:"Obuna litsenziyalari qimmat bo'lishi mumkin. Ba'zi universitetlar uni qimmat deb baholagan",pr:"Eng kichik modellar taxminan $300–600 dan",who:"Har o'lchamdagi tarmoq, filiallar",v:2,vt:"Byudjet bo'lsa yaxshi tanlov",gr:"var(--fire)",sc:[3,4,4,3,5]},
+ {n:"Check Point",s:"Quantum / NGFW",t:"c",gl:"Gartner: yetakchi",tag:"Hujumni oldindan to'sishga urg'u beradi",pl:"Kuchli sandboxing, tushunarli SmartConsole paneli",mn:"Fortinet va Sophosdan qimmatroq, o'rganish qiyinroq",pr:"Narx sotuvchidan so'raladi",who:"Yirik tashkilotlar",v:3,vt:"Ortiqcha: qimmat",gr:"var(--ice)",sc:[2,3,5,2,5]},
+ {n:"Cisco Secure Firewall",s:"Secure Firewall",t:"c",gl:"IDC: to'rt yirik sotuvchidan biri",tag:"Cisco tarmog'i bilan bir xil siyosat",pl:"Cisco uskunalari bo'ylab izchil qoidalar, global ekotizim",mn:"Murakkab, narxi yuqori",pr:"Narx sotuvchidan so'raladi",who:"Cisco tarmog'i bor korxona va universitet",v:2,vt:"Institut Cisco ishlatsa mumkin",gr:"var(--ice)",sc:[2,2,4,3,5]},
+ {n:"Juniper SRX",s:"HPE Juniper",t:"c",gl:"Gartner: izdosh (Challenger)",tag:"Provayder va katta tarmoq uchun barqaror",pl:"Kuchli marshrutizatsiya, barqaror ishlash",mn:"Junos tizimini o'rganish qiyin, narxi yuqori",pr:"Narx sotuvchidan so'raladi",who:"Provayder, yirik tarmoq",v:3,vt:"Ortiqcha: o'rganish qiyin",gr:"var(--mint)",sc:[2,2,4,2,4]},
+ {n:"Sophos Firewall",s:"XGS",t:"c",gl:"Gartner: niche",tag:"Kichik va o'rta tarmoq uchun avtomatlashtirish",pl:"Boshqarish oson, kichik jamoaga mos",mn:"Katta tarmoqda imkoniyati cheklangan",pr:"Narx sotuvchidan so'raladi",who:"Kichik va o'rta tashkilot, maktab",v:2,vt:"Sharti bilan: obuna narxi",gr:"var(--mint)",sc:[3,4,4,3,3]},
+ {n:"SonicWall",s:"TZ / NSa",t:"c",gl:"Gartner: niche",tag:"Kichik ofis va filiallar uchun an'anaviy tanlov",pl:"Keng sotuvchi tarmog'i, kichik ofisga mos modellar",mn:"Chuqur imkoniyatlarda yetakchilardan orqada",pr:"Narx sotuvchidan so'raladi",who:"Kichik biznes, filiallar",v:2,vt:"Sharti bilan",gr:"var(--fire)",sc:[3,3,3,2,3]},
+ {n:"WatchGuard",s:"Firebox",t:"c",gl:"Gartner: niche",tag:"Kichik ofis uchun soddalashtirilgan Firebox",pl:"Bulutdan boshqarish, sozlash tez",mn:"Katta tarmoqqa mos emas",pr:"Narx sotuvchidan so'raladi",who:"Kichik va o'rta biznes",v:2,vt:"Sharti bilan",gr:"var(--ice)",sc:[3,4,3,2,3]},
+ {n:"pfSense",s:"Netgate",t:"o",gl:"7 mln+ o'rnatish",tag:"Eng mashhur ochiq kodli firewall",pl:"Dasturi bepul, katta hamjamiyat, VPN va VLAN, o'rganish uchun ideal",mn:"Yordam asosan hamjamiyatdan, avtomatlashtirish (API) cheklangan",pr:"Dastur bepul, qurilma $300 dan arzon boshlanishi mumkin",who:"Maktab, institut, kichik biznes",v:1,vt:"Juda mos",gr:"var(--mint)",sc:[5,3,3,5,3]},
+ {n:"OPNsense",s:"+ Zenarmor",t:"o",gl:"Maktab firewalllari ro'yxatida birinchi",tag:"pfSense'ga zamonaviy ochiq kodli muqobil",pl:"Dastur bepul, tushunarli interfeys, Zenarmor bilan kontent filtri",mn:"Zenarmor'ning kengaytirilgan funksiyalari pullik, yordam hamjamiyatdan",pr:"Dastur bepul, qo'shimcha obuna ixtiyoriy",who:"Maktab, institut",v:1,vt:"Eng mos",gr:"var(--mint)",sc:[5,4,3,5,3]}
+];
+var CR=["Narxi (arzonligi)","Oson boshqarish","Xavfsizlik chuqurligi","O'rganish uchun foyda","Kengayish"];
+function drawF(f){
+  $("#fg").innerHTML=F.map(function(x,i){
+    if(f!=="all"&&x.t!==f)return "";
+    return '<article class="fc" style="--gr:'+x.gr+';animation-delay:'+i*50+'ms"><div class="top"><div class="rank">'+(i+1)+'</div><h3>'+x.n+'<small>'+x.s+'</small></h3></div><div><span class="badge '+(x.t==="o"?"os":"")+'">'+(x.t==="o"?"Ochiq kodli":"Tijorat")+'</span> <span class="badge '+(x.gl.indexOf("Gartner: yetakchi")===0?"gl":"")+'">'+x.gl+'</span></div><div class="tag">'+x.tag+'</div><dl><div><dt class="p">Kuchli tomoni</dt><dd>'+x.pl+'</dd></div><div><dt class="m">Zaif tomoni</dt><dd>'+x.mn+'</dd></div><div><dt class="n">Narxi</dt><dd>'+x.pr+'</dd></div><div><dt class="w">Kimga</dt><dd>'+x.who+'</dd></div></dl><div class="ver v'+x.v+'"><span>Institut uchun</span><span>'+x.vt+'</span></div></article>';
+  }).join("");
+}
+$$(".ch").forEach(function(b){b.addEventListener("click",function(){$$(".ch").forEach(function(c){c.setAttribute("aria-pressed",c===b)});drawF(b.dataset.f)})});
+drawF("all");
+
+/* 04 JADVAL */
+var sortK=-1;
+function col(v){var c=["","#ff7b86","#ffa06b","#ffd166","#9be37a","#2fe0a0"];return c[v]}
+function drawT(){
+  var rows=F.slice();
+  if(sortK>-1)rows.sort(function(a,b){return b.sc[sortK]-a.sc[sortK]});
+  $("#cm").innerHTML='<thead><tr><th>Firewall</th>'+CR.map(function(c,i){return '<th><button data-k="'+i+'" aria-pressed="'+(sortK===i)+'">'+c+(sortK===i?" ↓":"")+'</button></th>'}).join("")+'</tr></thead><tbody>'+rows.map(function(f){return '<tr><td>'+f.n+'</td>'+f.sc.map(function(v){return '<td><span class="cell" style="background:'+col(v)+'">'+v+'</span></td>'}).join("")+'</tr>'}).join("")+'</tbody>';
+  $$("#cm th button").forEach(function(b){b.addEventListener("click",function(){sortK=sortK===+b.dataset.k?-1:+b.dataset.k;drawT()})});
+}
+drawT();
+
+/* 05 INSTITUT HISOBLAGICHI */
+var W=[5,3,3,4,2];
+var PRE=[["Institut (boshlang'ich)",[5,3,3,4,2]],["Byudjet yo'q",[5,3,2,4,1]],["Xavfsizlik birinchi",[2,2,5,2,4]],["Katta kampus",[3,3,4,2,5]]];
+$("#pre").innerHTML=PRE.map(function(p,i){return '<button data-i="'+i+'">'+p[0]+'</button>'}).join("");
+$("#sl").innerHTML=CR.map(function(c,i){return '<div><label for="w'+i+'">'+c+'<b id="wv'+i+'">'+W[i]+'</b></label><input type="range" id="w'+i+'" min="0" max="5" step="1" value="'+W[i]+'"></div>'}).join("");
+$("#lb").style.height=(F.length*56)+"px";
+$("#lb").innerHTML=F.map(function(f,i){return '<div class="lr'+(f.t==="o"?" o":"")+'" data-i="'+i+'"><span class="rk"></span><span class="nm">'+f.n+'</span><span class="tr"><span class="fl" style="display:block;width:0"></span></span><span class="sc"></span></div>'}).join("");
+function upd(){
+  var sw=W.reduce(function(a,b){return a+b},0);
+  var res=F.map(function(f,i){var s=sw?f.sc.reduce(function(a,v,k){return a+v*W[k]},0)/sw:0;return {i:i,s:s}});
+  res.sort(function(a,b){return b.s-a.s});
+  res.forEach(function(r,rank){
+    var el=$('.lr[data-i="'+r.i+'"]');
+    el.style.transform="translateY("+rank*56+"px)";
+    el.classList.toggle("first",rank===0);
+    el.querySelector(".rk").textContent=rank+1;
+    el.querySelector(".fl").style.width=(r.s/5*100)+"%";
+    el.querySelector(".sc").textContent=r.s.toFixed(1);
+  });
+  $("#win").innerHTML=sw?"Tanlovingiz bo'yicha birinchi uchtasi: <b>"+res.slice(0,3).map(function(r){return F[r.i].n}).join(", ")+"</b>.":"Kamida bitta ustuvorlikni 0 dan yuqori qiling.";
+}
+$$("#sl input").forEach(function(inp,i){inp.addEventListener("input",function(){W[i]=+inp.value;$("#wv"+i).textContent=W[i];upd()})});
+$$("#pre button").forEach(function(b){b.addEventListener("click",function(){var p=PRE[+b.dataset.i][1];p.forEach(function(v,i){W[i]=v;$("#w"+i).value=v;$("#wv"+i).textContent=v});upd()})});
+upd();
+})();
+</script>
+</body>
+</html>

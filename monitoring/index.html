@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tarmoq monitoring dasturlari</title>
+<meta name="claude:search" content="Zabbix, PRTG Network Monitor va Wireshark dasturlarini o'zbek tilida solishtiradigan interaktiv sahifa. Dastur kartalarini almashtirish, tarmoqdagi muammo ssenariysini bosqichma-bosqich ko'rish, baholarni solishtirish va o'ziga mos dasturni tanlash mumkin. Qorong'u fonda harakatlanuvchi gradiyentlar, tarmoq monitoringi darsi uchun.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Unbounded:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Reja: qorong'u dunyo, har dasturga o'z gradiyenti. Zabbix = marjon-amber, PRTG = zumrad-moviy, Wireshark = kobalt-siyon. Tartib: hero, dasturlar, ssenariy, baholar, tanlov. */
+:root{
+  --bg:#080d1a; --panel:#0f1629; --line:rgba(255,255,255,.09); --ink:#eef2fb; --mut:#9ba8c4;
+  --zx1:#ff5a4d; --zx2:#ffb347; --pr1:#14d6a0; --pr2:#1d9bf0; --ws1:#3d7bff; --ws2:#22d3ee;
+  --ok:#2fe0a0; --bad:#ff5a5f; --warn:#ffc24a;
+  --display:"Unbounded","Manrope",system-ui,sans-serif; --body:"Manrope",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--body);min-height:100%;overflow-x:hidden}
+h1,h2,h3{text-wrap:balance;font-family:var(--display);font-weight:700;line-height:1.15}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--ws2);outline-offset:3px;border-radius:8px}
+.wrap{width:min(1100px,100% - 32px);margin-inline:auto}
+section{padding:56px 0}
+.kicker{font:600 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin-bottom:14px}
+h2{font-size:clamp(24px,4vw,36px);margin-bottom:12px}
+.lead{color:var(--mut);max-width:62ch;margin-bottom:28px}
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+.blob{position:absolute;width:55vmax;height:55vmax;border-radius:50%;filter:blur(90px);opacity:.38;will-change:transform}
+.b1{background:radial-gradient(circle,var(--zx1),transparent 65%);left:-15vmax;top:-12vmax;animation:d1 22s ease-in-out infinite alternate}
+.b2{background:radial-gradient(circle,var(--pr1),transparent 65%);right:-18vmax;top:25vh;animation:d2 26s ease-in-out infinite alternate}
+.b3{background:radial-gradient(circle,var(--ws1),transparent 65%);left:15vw;bottom:-25vmax;animation:d3 30s ease-in-out infinite alternate}
+@keyframes d1{to{transform:translate(35vw,22vh) scale(1.2)}}
+@keyframes d2{to{transform:translate(-30vw,-18vh) scale(.85)}}
+@keyframes d3{to{transform:translate(28vw,-30vh) scale(1.15)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+
+<header class="wrap hero">
+<style>
+.hero{padding:64px 0 24px}
+.hero h1{font-size:clamp(34px,7vw,68px);letter-spacing:-.02em;margin-bottom:18px}
+.shine{background:linear-gradient(100deg,var(--zx1),var(--zx2),var(--pr1),var(--ws2),var(--ws1),var(--zx1));background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 9s linear infinite}
+@keyframes shine{to{background-position:300% 0}}
+.hero p{font-size:clamp(17px,2.2vw,21px);color:#cdd6ea;max-width:56ch;margin-bottom:28px}
+.roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.role{padding:18px 20px;border-radius:18px;border:1px solid var(--line);background:rgba(15,22,41,.6);backdrop-filter:blur(8px);position:relative;overflow:hidden}
+.role::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--g)}
+.role b{display:block;font-family:var(--display);font-size:18px;margin-bottom:4px;background:var(--g);-webkit-background-clip:text;background-clip:text;color:transparent}
+.role span{color:var(--mut);font-size:15px}
+</style>
+<div class="kicker">Kompyuter tarmoqlari · monitoring</div>
+<h1><span class="shine">Zabbix, PRTG, Wireshark</span><br>qaysi biri nima qiladi?</h1>
+<p>Zabbix va PRTG tarmoqni doim kuzatib, buzilsa xabar beradi. Wireshark esa muammo sababini paketlar ichidan topadi. Ular bir-birini to'ldiradi.</p>
+<div class="roles">
+<div class="role" style="--g:linear-gradient(135deg,var(--zx1),var(--zx2))"><b>Zabbix</b><span>"Nima buzildi?" Bepul, kuchli, sozlash qiyinroq.</span></div>
+<div class="role" style="--g:linear-gradient(135deg,var(--pr1),var(--pr2))"><b>PRTG</b><span>"Nima buzildi?" Oson, chiroyli, sensor soniga qarab pullik.</span></div>
+<div class="role" style="--g:linear-gradient(135deg,var(--ws1),var(--ws2))"><b>Wireshark</b><span>"Nega buzildi?" Paketlarni ochib ko'radi.</span></div>
+</div>
+</header>
+
+<nav class="wrap nav" aria-label="Bo'limlar">
+<style>
+.nav{position:sticky;top:8px;z-index:5;display:flex;gap:8px;overflow-x:auto;padding:8px;border-radius:999px;border:1px solid var(--line);background:rgba(8,13,26,.72);backdrop-filter:blur(12px);scrollbar-width:none;margin-block:8px}
+.nav a{flex:none;padding:8px 16px;border-radius:999px;color:var(--mut);text-decoration:none;font-weight:700;font-size:14px;transition:.25s}
+.nav a:hover{color:var(--ink);background:rgba(255,255,255,.08)}
+</style>
+<a href="#tools">Dasturlar</a><a href="#scene">Ssenariy</a><a href="#inside">Ichkaridan</a><a href="#orgs">Tashkilotlar</a><a href="#rate">Baholar</a><a href="#pick">Tanlov</a>
+</nav>
+<section id="tools" class="wrap">
+<style>
+.tabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.tab{padding:12px 22px;border-radius:999px;border:1px solid var(--line);background:rgba(15,22,41,.7);font-weight:700;transition:transform .2s,background .3s,border-color .3s}
+.tab:hover{transform:translateY(-2px)}
+.tab[aria-selected="true"]{background:var(--g);border-color:transparent;color:#06101f}
+.panel{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:18px}
+@media (max-width:820px){.panel{grid-template-columns:1fr}}
+.hero-card{border-radius:24px;padding:28px;color:#06101f;background:var(--g);background-size:200% 200%;animation:flow 8s ease-in-out infinite alternate;display:flex;flex-direction:column;gap:18px;min-height:340px;position:relative;overflow:hidden}
+@keyframes flow{to{background-position:100% 100%}}
+.hero-card::after{content:"";position:absolute;width:280px;height:280px;border-radius:50%;right:-80px;bottom:-90px;background:rgba(255,255,255,.22);filter:blur(6px)}
+.hero-card h3{font-size:clamp(28px,4vw,40px)}
+.hero-card .tag{font-weight:700;font-size:18px;max-width:30ch}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto;position:relative;z-index:1}
+.fact{background:rgba(255,255,255,.28);border-radius:14px;padding:10px 12px}
+.fact small{display:block;font:600 11px/1.2 var(--mono);text-transform:uppercase;letter-spacing:.08em;opacity:.75;margin-bottom:3px}
+.fact b{font-size:15px}
+.info{border-radius:24px;border:1px solid var(--line);background:rgba(15,22,41,.72);backdrop-filter:blur(10px);padding:24px;display:flex;flex-direction:column;gap:16px}
+.pc{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:520px){.pc{grid-template-columns:1fr}}
+.pc h4{font:700 13px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px}
+.pc .plus h4{color:var(--ok)} .pc .minus h4{color:var(--bad)}
+.pc ul{list-style:none;padding:0;display:grid;gap:8px;font-size:15px}
+.pc li{padding-left:18px;position:relative}
+.pc li::before{content:"";position:absolute;left:0;top:.62em;width:8px;height:8px;border-radius:50%;background:currentColor}
+.plus li::before{background:var(--ok)} .minus li::before{background:var(--bad)}
+.ex{border-radius:16px;padding:16px 18px;background:rgba(255,255,255,.05);border:1px dashed rgba(255,255,255,.18);font-size:15px}
+.ex b{display:block;font:700 12px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin-bottom:8px}
+.swap{animation:swap .45s ease both}
+@keyframes swap{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+</style>
+<div class="kicker">01 · Dasturlar</div>
+<h2>Uchtasini alohida ko'ring</h2>
+<p class="lead">Dastur nomini bosing: nima qilishi, kuchli va zaif tomonlari, real misol almashadi.</p>
+<div class="tabs" role="tablist" aria-label="Dasturlar">
+<button class="tab" role="tab" id="t-zx" aria-selected="true" data-k="zx">Zabbix</button>
+<button class="tab" role="tab" id="t-pr" aria-selected="false" data-k="pr">PRTG</button>
+<button class="tab" role="tab" id="t-ws" aria-selected="false" data-k="ws">Wireshark</button>
+</div>
+<div class="panel" id="panel" role="tabpanel"></div>
+</section>
+
+<section id="scene" class="wrap">
+<style>
+.stage{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:18px}
+@media (max-width:900px){.stage{grid-template-columns:1fr}}
+.card{border-radius:24px;border:1px solid var(--line);background:rgba(15,22,41,.72);backdrop-filter:blur(10px);padding:20px}
+.scen{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.sc{padding:10px 18px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-weight:600;font-size:15px;transition:.25s}
+.sc[aria-pressed="true"]{background:linear-gradient(120deg,var(--zx1),var(--zx2));color:#06101f;border-color:transparent}
+svg.net{width:100%;height:auto;display:block}
+.nd rect{fill:#15203a;stroke:rgba(255,255,255,.25);stroke-width:1.5;transition:fill .5s,stroke .5s}
+.nd text{fill:var(--ink);font:600 12px var(--body);text-anchor:middle;pointer-events:none}
+.nd .sub{fill:var(--mut);font:400 10px var(--mono)}
+.nd[data-s="ok"] rect{stroke:var(--ok)}
+.nd[data-s="down"] rect{fill:#3a1420;stroke:var(--bad)}
+.nd[data-s="hot"] rect{fill:#3a2a10;stroke:var(--warn)}
+.nd[data-s="scan"] rect{stroke:var(--ws2);fill:#0f2a3a}
+.nd[data-s="down"]{animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.55}}
+.ln{stroke:rgba(255,255,255,.22);stroke-width:2;fill:none}
+.ln.mon{stroke-dasharray:5 6;stroke:var(--pr1)}
+.ln.cap{stroke-dasharray:5 6;stroke:var(--ws2)}
+.ln.flow{stroke:var(--warn);stroke-width:3;stroke-dasharray:8 8;animation:dash .8s linear infinite}
+.ln.cut{stroke:var(--bad);stroke-dasharray:3 7}
+@keyframes dash{to{stroke-dashoffset:-16}}
+.steps{display:flex;gap:8px;margin:14px 0}
+.st{flex:1;padding:10px 8px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:13px;font-weight:700;text-align:center;transition:.3s}
+.st[aria-current="step"]{background:linear-gradient(120deg,var(--ws1),var(--ws2));color:#06101f;border-color:transparent;transform:translateY(-2px)}
+.st.done{border-color:var(--ok);color:var(--ok)}
+.msg h3{font-size:19px;margin-bottom:8px}
+.msg p{color:#cdd6ea;font-size:15px}
+.who{display:inline-block;font:700 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:6px 10px;border-radius:999px;margin-bottom:10px;color:#06101f;background:var(--g)}
+.alert{margin-top:12px;padding:12px 14px;border-radius:12px;font:500 13px/1.5 var(--mono);background:rgba(255,90,95,.12);border:1px solid rgba(255,90,95,.5);color:#ffc9cb}
+.alert.good{background:rgba(47,224,160,.1);border-color:rgba(47,224,160,.5);color:#bff5de}
+.gauge{margin-top:14px}
+.gauge .row{display:flex;justify-content:space-between;font:600 12px var(--mono);color:var(--mut);margin-bottom:6px}
+.gauge .bar{height:12px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.gauge .fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--ok),var(--warn),var(--bad));background-size:300px 100%;transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+.pk{margin-top:16px;overflow-x:auto;border-radius:14px;border:1px solid var(--line)}
+.pk table{width:100%;min-width:520px;border-collapse:collapse;font:400 12px/1.4 var(--mono)}
+.pk th{text-align:left;padding:8px 10px;color:var(--mut);background:rgba(255,255,255,.05);font-weight:600}
+.pk td{padding:7px 10px;border-top:1px solid var(--line)}
+.pk tr.hl td{background:rgba(255,194,74,.14);color:#ffe3a3}
+.pk tr.dead td{background:rgba(255,90,95,.12);color:#ffc9cb}
+.pk tr{animation:swap .4s ease both}
+.note{font-size:12px;color:var(--mut);margin-top:8px}
+.ctrl{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.btn{padding:10px 18px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-weight:700;font-size:14px;transition:.2s}
+.btn:hover{background:rgba(255,255,255,.12)}
+</style>
+<div class="kicker">02 · Ssenariy</div>
+<h2>Muammo chiqsa, ular qanday birga ishlaydi</h2>
+<p class="lead">Ssenariyni tanlang va bosqichlarni bosing. Chapda institut xonasi tarmog'i, o'ngda har bosqichda kim nima qilayotgani ko'rinadi.</p>
+<div class="scen" role="group" aria-label="Ssenariy">
+<button class="sc" data-s="A" aria-pressed="false">Switch o'chib qoldi</button>
+<button class="sc" data-s="B" aria-pressed="true">Internet sekin ishlayapti</button>
+</div>
+<div class="stage">
+<div class="card">
+<svg class="net" viewBox="0 0 560 320" role="img" aria-label="Router, switch, to'rtta kompyuter, monitoring serveri va Wireshark noutbuki">
+<g id="lines">
+<path class="ln" d="M280 78 V120"/>
+<path class="ln mon" id="lMon" d="M118 160 H238"/>
+<path class="ln cap" id="lCap" d="M322 160 H442"/>
+<path class="ln" id="l1" d="M255 190 L100 250"/>
+<path class="ln" id="l2" d="M270 190 L215 250"/>
+<path class="ln" id="l3" d="M290 190 L345 250"/>
+<path class="ln" id="l4" d="M305 190 L460 250"/>
+</g>
+<g class="nd" id="nRt" data-s="ok"><rect x="235" y="22" width="90" height="56" rx="12"/><text x="280" y="48">Router</text><text class="sub" x="280" y="64">internet</text></g>
+<g class="nd" id="nSw" data-s="ok"><rect x="238" y="120" width="84" height="70" rx="12"/><text x="280" y="150">Switch</text><text class="sub" x="280" y="166">102-xona</text></g>
+<g class="nd" id="nMon" data-s="ok"><rect x="20" y="130" width="98" height="60" rx="12"/><text x="69" y="156">Monitoring</text><text class="sub" x="69" y="172">Zabbix / PRTG</text></g>
+<g class="nd" id="nWs" data-s="ok"><rect x="442" y="130" width="98" height="60" rx="12"/><text x="491" y="156">Noutbuk</text><text class="sub" x="491" y="172">Wireshark</text></g>
+<g class="nd" id="n1" data-s="ok"><rect x="55" y="250" width="90" height="48" rx="10"/><text x="100" y="272">PC-1</text><text class="sub" x="100" y="286">10.0.2.12</text></g>
+<g class="nd" id="n2" data-s="ok"><rect x="170" y="250" width="90" height="48" rx="10"/><text x="215" y="272">PC-2</text><text class="sub" x="215" y="286">10.0.2.15</text></g>
+<g class="nd" id="n3" data-s="ok"><rect x="300" y="250" width="90" height="48" rx="10"/><text x="345" y="272">PC-3</text><text class="sub" x="345" y="286">10.0.2.37</text></g>
+<g class="nd" id="n4" data-s="ok"><rect x="415" y="250" width="90" height="48" rx="10"/><text x="460" y="272">PC-4</text><text class="sub" x="460" y="286">10.0.2.41</text></g>
+</svg>
+<div class="gauge"><div class="row"><span>Router yuklamasi (internet kanali)</span><b id="gv">20%</b></div><div class="bar"><div class="fill" id="gf" style="width:20%"></div></div></div>
+</div>
+<div class="card msg">
+<div class="steps" id="steps">
+<button class="st" data-i="0">1 · Topadi</button>
+<button class="st" data-i="1">2 · Tahlil</button>
+<button class="st" data-i="2">3 · Hal qiladi</button>
+</div>
+<div id="msg"></div>
+<div class="ctrl"><button class="btn" id="play">Avtomatik ko'rsatish</button></div>
+</div>
+</div>
+<div class="pk" id="pkWrap"><table><thead><tr><th>№</th><th>Manba</th><th>Manzil</th><th>Protokol</th><th>Ma'lumot</th></tr></thead><tbody id="pk"></tbody></table></div>
+<p class="note">Paketlar va IP manzillar namunaviy, o'quv uchun to'qilgan. Manzillar hujjatlar uchun ajratilgan diapazonlardan olingan.</p>
+</section>
+
+<section id="inside" class="wrap">
+<style>
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin-bottom:18px}
+.card h3{font-size:18px;margin-bottom:14px}
+.meth{display:grid;gap:10px}
+.mi{display:grid;grid-template-columns:12px 1fr;gap:12px;align-items:start;font-size:15px;color:#cdd6ea}
+.mi i{width:12px;height:12px;border-radius:50%;margin-top:7px;background:var(--g)}
+.mi b{color:var(--ink)}
+.pipe{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media (max-width:560px){.pipe{grid-template-columns:1fr 1fr}}
+.ps{padding:14px 10px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.04);text-align:center;animation:lit 6s infinite}
+.ps b{display:block;font-size:14px;margin-bottom:4px}
+.ps small{color:var(--mut);font-size:12px;line-height:1.3;display:block}
+.ps:nth-child(2){animation-delay:1.5s}.ps:nth-child(3){animation-delay:3s}.ps:nth-child(4){animation-delay:4.5s}
+@keyframes lit{0%,22%{background:linear-gradient(135deg,var(--pr1),var(--pr2));color:#06101f;border-color:transparent;transform:translateY(-3px)}28%,100%{background:rgba(255,255,255,.04);color:var(--ink);border-color:var(--line);transform:none}}
+.ps:nth-child(1) small,.ps:nth-child(2) small,.ps:nth-child(3) small,.ps:nth-child(4) small{color:inherit;opacity:.8}
+.pnote{margin-top:14px;font-size:14px;color:var(--mut)}
+.fl{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+.fchip{padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.05);font:600 12px var(--mono);transition:.2s}
+.fchip:hover{background:rgba(255,255,255,.12)}
+.fchip[aria-pressed="true"]{background:linear-gradient(120deg,var(--ws1),var(--ws2));color:#06101f;border-color:transparent}
+#fr tr{transition:opacity .35s}
+#fr tr.off{opacity:.18}
+.cap2{margin-top:12px;font-size:14px;color:#cdd6ea;min-height:44px}
+.gl{margin-top:18px;display:grid;gap:8px}
+.gl details{border-radius:14px;border:1px solid var(--line);background:rgba(15,22,41,.7);padding:12px 16px}
+.gl summary{cursor:pointer;font-weight:700}
+.gl p{color:var(--mut);font-size:15px;margin-top:8px}
+.law{margin-top:18px;padding:16px 18px;border-radius:16px;background:rgba(255,194,74,.1);border:1px solid rgba(255,194,74,.45);font-size:15px;color:#ffe3a3}
+</style>
+<div class="kicker">03 · Ichkaridan</div>
+<h2>Ular ma'lumotni qanday oladi</h2>
+<p class="lead">Monitoring dasturi qurilmadan o'zi so'rab oladi va chegaradan oshsa xabar beradi. Wireshark esa kabel orqali o'tayotgan paketlarni ushlab, bittalab ochib ko'rsatadi.</p>
+<div class="how">
+<div class="card"><h3>Monitoring ma'lumotni qanday yig'adi</h3>
+<div class="meth">
+<div class="mi" style="--g:var(--pr1)"><i></i><span><b>Ping (ICMP).</b> Qurilma tirikmi, javob qancha vaqtda keladi.</span></div>
+<div class="mi" style="--g:var(--zx2)"><i></i><span><b>SNMP.</b> Switch va router o'zi holatini aytadi: port trafigi, xatolar, harorat.</span></div>
+<div class="mi" style="--g:var(--zx1)"><i></i><span><b>Agent.</b> Serverga o'rnatilgan kichik dastur CPU, xotira va disk holatini yuboradi.</span></div>
+<div class="mi" style="--g:var(--pr2)"><i></i><span><b>Veb-tekshiruv.</b> Sayt ochiladimi, javob kodi to'g'rimi.</span></div>
+</div></div>
+<div class="card"><h3>Ogohlantirish yo'li</h3>
+<div class="pipe">
+<div class="ps"><b>1. Yig'ish</b><small>ping, SNMP, agent</small></div>
+<div class="ps"><b>2. Saqlash</b><small>grafik tarixi</small></div>
+<div class="ps"><b>3. Chegara</b><small>masalan 80% dan oshsa</small></div>
+<div class="ps"><b>4. Xabar</b><small>Telegram, email</small></div>
+</div>
+<p class="pnote">Zabbixda chegara "trigger" deyiladi, PRTGda sensorning ogohlantirish chegarasi. Mohiyati bir xil.</p></div>
+</div>
+<div class="card">
+<h3>Wireshark filtr laboratoriyasi</h3>
+<p style="color:var(--mut);font-size:15px;margin-bottom:10px">Ushlangan paketlar orasidan kerakli qatorlarni filtr topadi. Filtrni bosing.</p>
+<div class="fl" id="fl" role="group" aria-label="Filtrlar"></div>
+<div class="pk"><table><thead><tr><th>Manba</th><th>Manzil</th><th>Protokol</th><th>Ma'lumot</th></tr></thead><tbody id="fr"></tbody></table></div>
+<div class="cap2" id="fcap" aria-live="polite"></div>
+<p class="note">Paketlar namunaviy, o'quv uchun to'qilgan.</p>
+</div>
+<div class="gl" id="gl"></div>
+<div class="law"><b>Ruxsat haqida.</b> Wireshark bilan faqat o'zingizning tarmog'ingizda yoki yozma ruxsat olingan tarmoqda paket ushlang. Institut yoki boshqa tashkilot tarmog'ida ruxsatsiz ushlash qoidabuzarlik bo'lishi mumkin.</div>
+</section>
+
+<section id="orgs" class="wrap">
+<style>
+.sec{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.sct{padding:11px 20px;border-radius:999px;border:1px solid var(--line);background:rgba(15,22,41,.72);font-weight:700;transition:.25s}
+.sct:hover{transform:translateY(-2px)}
+.sct[aria-selected="true"]{background:linear-gradient(120deg,var(--zx1),var(--zx2),var(--pr1));background-size:200% 100%;color:#06101f;border-color:transparent;animation:flow 6s ease-in-out infinite alternate}
+.ohead{border-radius:24px;padding:22px 24px;margin-bottom:18px;background:linear-gradient(120deg,rgba(255,90,77,.2),rgba(20,214,160,.18),rgba(61,123,255,.2));border:1px solid var(--line)}
+.ohead h3{font-size:clamp(22px,3.4vw,30px);margin-bottom:8px}
+.ohead p{color:#dbe3f5;max-width:70ch}
+.og{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:18px;margin-bottom:18px}
+@media (max-width:820px){.og{grid-template-columns:1fr}}
+.og h4,.rh{font:700 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin-bottom:12px}
+.pl{list-style:none;padding:0;display:grid;gap:10px}
+.pl li{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.tp{flex:none;font:700 10px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:5px 8px;border-radius:99px;color:#06101f;background:var(--g);margin-top:3px}
+.rl{display:grid;gap:10px}
+.rl div{font-size:14px;color:#cdd6ea;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04)}
+.rl .tp{margin:0 8px 0 0;display:inline-block}
+.rg{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-bottom:18px}
+.rc{border-radius:20px;border:1px solid var(--line);background:rgba(15,22,41,.78);backdrop-filter:blur(8px);padding:18px;display:flex;flex-direction:column;gap:10px;position:relative;overflow:hidden;animation:swap .45s ease both}
+.rc::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--g)}
+.rc h5{font:700 16px/1.3 var(--body)}
+.rc h5 small{display:block;font:500 12px var(--mono);color:var(--mut);margin-top:2px}
+.rc p{font-size:14px;color:#cdd6ea;flex:1}
+.rc a{font:600 12px var(--mono);color:var(--ws2);text-decoration:none}
+.rc a:hover{text-decoration:underline}
+.typ{border-radius:20px;padding:18px 20px;border:1px dashed rgba(255,255,255,.22);background:rgba(255,255,255,.04);font-size:15px;color:#dbe3f5}
+.typ b{display:block;font:700 12px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--warn);margin-bottom:8px}
+.ns{font-size:13px;color:var(--mut);margin-top:10px}
+</style>
+<div class="kicker">04 · Tashkilotlar</div>
+<h2>Kim qaysi dasturdan qayerda foydalanadi</h2>
+<p class="lead">Sohani tanlang: nimalar kuzatiladi, har dastur qanday rol o'ynaydi va ochiq manbalardagi real misollar. Har kartada manba havolasi bor.</p>
+<div class="sec" id="sec" role="tablist" aria-label="Sohalar"></div>
+<div id="orgp"></div>
+</section>
+
+<section id="rate" class="wrap">
+<style>
+.mt{display:grid;gap:14px}
+.mr{display:grid;grid-template-columns:minmax(150px,230px) 1fr;gap:16px;align-items:center;padding:16px 18px;border-radius:18px;border:1px solid var(--line);background:rgba(15,22,41,.7);backdrop-filter:blur(8px)}
+@media (max-width:640px){.mr{grid-template-columns:1fr}}
+.mr h3{font:700 15px/1.3 var(--body)}
+.bars{display:grid;gap:7px}
+.b{display:grid;grid-template-columns:78px 1fr 28px;gap:10px;align-items:center;font:600 12px var(--mono);color:var(--mut)}
+.track{height:10px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.fillb{height:100%;width:0;border-radius:99px;background:var(--g);transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
+.b i{font-style:normal;text-align:right;color:var(--ink)}
+</style>
+<div class="kicker">05 · Baholar</div>
+<h2>Yonma-yon solishtirish</h2>
+<p class="lead">Har mezon bo'yicha 5 balldan baho. Bu muallifning taxminiy bahosi, rasmiy reyting emas.</p>
+<div class="mt" id="mt"></div>
+</section>
+
+<section id="pick" class="wrap">
+<style>
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-bottom:18px}
+.op{text-align:left;padding:16px 18px;border-radius:16px;border:1px solid var(--line);background:rgba(15,22,41,.7);font-weight:600;transition:.25s}
+.op:hover{transform:translateY(-3px)}
+.op[aria-pressed="true"]{border-color:transparent;background:var(--g);color:#06101f}
+.res{border-radius:24px;padding:26px;background:var(--g);background-size:200% 200%;animation:flow 8s ease-in-out infinite alternate;color:#06101f}
+.res h3{font-size:clamp(22px,3.4vw,32px);margin-bottom:8px}
+.res p{font-weight:600;max-width:60ch}
+.foot{padding:30px 0 60px;color:var(--mut);font-size:13px}
+</style>
+<div class="kicker">06 · Tanlov</div>
+<h2>Sizga qaysi biri kerak?</h2>
+<p class="lead">Vaziyatingizga eng yaqinini tanlang.</p>
+<div class="opts" id="opts"></div>
+<div class="res" id="res" aria-live="polite"></div>
+<p class="foot">PRTG narxi va bepul sensor chegarasi (taxminan 100 ta) kompaniya siyosatiga qarab o'zgarishi mumkin, o'rnatishdan oldin rasmiy sahifadan tekshiring.</p>
+</section>
+
+<script>
+(function(){
+var G={zx:"linear-gradient(135deg,#ff5a4d,#ffb347)",pr:"linear-gradient(135deg,#14d6a0,#1d9bf0)",ws:"linear-gradient(135deg,#3d7bff,#22d3ee)"};
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+
+/* 01 dasturlar */
+var T={
+zx:{n:"Zabbix",tag:"Bepul va juda kuchli kuzatuv tizimi",f:[["Narxi","Bepul (open-source)"],["Server","Asosan Linux"],["Qiyinligi","O'rtadan yuqori"],["Kuchi","Katta tarmoq"]],
+ plus:["Litsenziya to'lovi yo'q","Minglab qurilmagacha kengayadi","Trigger, grafik va ogohlantirishlar juda moslashuvchan","SNMP, agent va ping orqali kuzatadi"],
+ minus:["Sozlash uchun vaqt va tajriba kerak","Interfeys boshlovchiga murakkab","Yordam asosan hamjamiyatdan"],
+ ex:"Institutning har xonasidagi switch SNMP orqali kuzatiladi. 102-xona switchi tunda soat 3 da o'chib qolsa, administratorga Telegram yoki email orqali xabar boradi. Grafikda har kuni 14:00 da internet yuklamasi oshishi ham ko'rinadi."},
+pr:{n:"PRTG",tag:"Tez o'rnatiladigan, chiroyli monitoring",f:[["Narxi","Taxminan 100 sensorgacha bepul"],["Server","Windows"],["Qiyinligi","Oson"],["Kuchi","Kichik va o'rta tarmoq"]],
+ plus:["Bir necha daqiqada o'rnatiladi","Tarmoqni o'zi skanerlab qurilmalarni topadi","Yashil va qizil rangli tushunarli panel","Tayyor sensorlar ko'p"],
+ minus:["Narxi sensor soniga qarab oshadi","Katta tarmoqda qimmat","Faqat Windows serverda ishlaydi","Zabbixchalik moslashmaydi"]
+ ,ex:"O'quv markazida IT xodimi bitta. U PRTGni o'rnatadi, dastur router, printer va serverlarni o'zi topadi. Direktor ham panelga qarab, qaysi qurilma qizil ekanini bir qarashda ko'radi."},
+ws:{n:"Wireshark",tag:"Paketlarni ushlab, ichini ochib ko'radigan tahlilchi",f:[["Narxi","Bepul"],["Ishlashi","Qo'lda, kerak bo'lganda"],["Qiyinligi","Protokollarni bilish kerak"],["Kuchi","Chuqur tahlil"]],
+ plus:["Har bir paket va protokolni ko'rsatadi","Xato va sekinlik sababini aniq topadi","Filtrlar juda aniq (ip.addr, tcp, dns)","Butun dunyoda standart, o'rganish foydali"],
+ minus:["Doimiy kuzatmaydi, ogohlantirish yubormaydi","Katta trafikda fayl juda kattalashadi","Boshlovchi uchun qiyin","Shifrlangan trafik ichini ko'rsatmaydi"],
+ ex:"Monitoring \"internet sekin\" deydi, sababi noma'lum. Wireshark bilan ushlansa, bitta kompyuterdan ko'p TCP qayta yuborishlar yoki torrent trafigi chiqadi. Shifrlanmagan HTTP saytda login va parol ochiq ko'rinishi ham HTTPS nega kerakligini isbotlaydi."}
+};
+function showTool(k){
+  var t=T[k],p=$("#panel");
+  p.style.setProperty("--g",G[k]);
+  p.innerHTML='<div class="hero-card swap" style="--g:'+G[k]+'"><h3>'+t.n+'</h3><div class="tag">'+t.tag+'</div><div class="facts">'+t.f.map(function(x){return '<div class="fact"><small>'+x[0]+'</small><b>'+x[1]+'</b></div>'}).join("")+'</div></div>'+
+  '<div class="info swap"><div class="pc"><div class="plus"><h4>Plyuslari</h4><ul>'+t.plus.map(function(x){return "<li>"+x+"</li>"}).join("")+'</ul></div><div class="minus"><h4>Minuslari</h4><ul>'+t.minus.map(function(x){return "<li>"+x+"</li>"}).join("")+'</ul></div></div><div class="ex"><b>Real misol</b>'+t.ex+'</div></div>';
+  $$(".tab").forEach(function(b){var on=b.dataset.k===k;b.setAttribute("aria-selected",on);b.style.setProperty("--g",G[b.dataset.k])});
+}
+$$(".tab").forEach(function(b){b.style.setProperty("--g",G[b.dataset.k]);b.addEventListener("click",function(){showTool(b.dataset.k)})});
+showTool("zx");
+
+/* 02 ssenariy */
+var SC={
+A:{steps:[
+ {who:"Zabbix / PRTG",g:"pr",h:"Monitoring o'zi topdi",t:"Har 30 soniyada switchga ping yuboriladi. Javob kelmadi, panelda qizil belgi paydo bo'ldi va administratorga xabar ketdi.",
+  s:{sw:"down",n1:"down",n2:"down",n3:"down",n4:"down",rt:"ok",mon:"ok",ws:"ok"},load:0,cut:true,alert:"PROBLEM · Switch-102 ping: javob yo'q · 03:12",pk:[]},
+ {who:"Wireshark",g:"ws",h:"Bu yerda Wireshark ko'p yordam bermaydi",t:"Noutbukda ko'rinadigan narsa faqat javobsiz so'rovlar. Sabab elektr yoki kabelda, paket ichida emas. Har muammoga Wireshark kerak emas.",
+  s:{sw:"down",n1:"down",n2:"down",n3:"down",n4:"down",rt:"ok",mon:"ok",ws:"scan"},load:0,cut:true,alert:"Javobsiz ARP so'rovlar: 10.0.2.1 manzili jim",
+  pk:[["1","10.0.2.12","broadcast","ARP","Who has 10.0.2.1? Tell 10.0.2.12","dead"],["2","10.0.2.15","broadcast","ARP","Who has 10.0.2.1? Tell 10.0.2.15","dead"],["3","10.0.2.12","10.0.2.1","ICMP","Echo request, javob yo'q","dead"]]},
+ {who:"Administrator",g:"zx",h:"Tuzatildi va yana kuzatiladi",t:"Switchning elektr adapteri almashtirildi. Monitoring qurilma qaytganini o'zi sezdi va muammoni yopdi.",
+  s:{sw:"ok",n1:"ok",n2:"ok",n3:"ok",n4:"ok",rt:"ok",mon:"ok",ws:"ok"},load:25,cut:false,alert:"RESOLVED · Switch-102 qayta ishlayapti · 03:41",good:true,pk:[]}]},
+B:{steps:[
+ {who:"Zabbix / PRTG",g:"pr",h:"Monitoring yuklama oshganini ko'rdi",t:"Router kanali 95% to'ldi. Monitoring \"nimadir noto'g'ri\" deydi, lekin kim va nima sabab ekanini aytolmaydi.",
+  s:{sw:"ok",n1:"ok",n2:"ok",n3:"ok",n4:"ok",rt:"hot",mon:"ok",ws:"ok"},load:95,cut:false,alert:"WARNING · Uplink yuklamasi 95% (chegara 80%) · 14:05",pk:[]},
+ {who:"Wireshark",g:"ws",h:"Wireshark sababni topdi",t:"Switchning ko'zgu (SPAN) portidan paketlar ushlandi. Filtr: ip.addr == 10.0.2.37. Ko'p torrent trafigi va qayta yuborishlar bitta kompyuterdan chiqayotgani ko'rindi.",
+  s:{sw:"ok",n1:"ok",n2:"ok",n3:"hot",n4:"ok",rt:"hot",mon:"ok",ws:"scan"},load:95,cut:false,flow:3,alert:"Aybdor: PC-3 (10.0.2.37), BitTorrent trafigi",
+  pk:[["1","10.0.2.12","8.8.8.8","DNS","Standard query A uz.wikipedia.org"],["2","10.0.2.37","203.0.113.9","BitTorrent","Piece request","hl"],["3","10.0.2.37","198.51.100.4","BitTorrent","Piece data, 16 KB","hl"],["4","10.0.2.37","203.0.113.77","TCP","[TCP Retransmission] seq=48211","hl"],["5","10.0.2.15","192.0.2.10","HTTP","GET /index.html"]]},
+ {who:"Administrator",g:"zx",h:"Cheklov qo'yildi, monitoring tasdiqladi",t:"PC-3 uchun torrent bloklandi va tezlik chegaralandi. Monitoring grafigi normaga qaytdi. Keyingi safar chegarani 80% ga qo'yib, ogohlantirishni erta oladi.",
+  s:{sw:"ok",n1:"ok",n2:"ok",n3:"ok",n4:"ok",rt:"ok",mon:"ok",ws:"ok"},load:30,cut:false,alert:"RESOLVED · Uplink yuklamasi 30% · 14:32",good:true,pk:[]}]}
+};
+var sc="B",si=0,timer=null,gvNow=20;
+var ids={sw:"nSw",rt:"nRt",mon:"nMon",ws:"nWs",n1:"n1",n2:"n2",n3:"n3",n4:"n4"};
+function tween(to){
+  var from=gvNow,t0=performance.now();
+  function f(t){var k=Math.min(1,(t-t0)/1100);gvNow=Math.round(from+(to-from)*k);$("#gv").textContent=gvNow+"%";if(k<1)requestAnimationFrame(f)}
+  requestAnimationFrame(f);$("#gf").style.width=to+"%";
+}
+function esc(s){return s.replace(/</g,"&lt;")}
+function render(){
+  var st=SC[sc].steps[si];
+  Object.keys(ids).forEach(function(k){$("#"+ids[k]).dataset.s=st.s[k]});
+  ["l1","l2","l3","l4"].forEach(function(id,i){var e=$("#"+id);e.setAttribute("class","ln"+(st.cut?" cut":"")+(st.flow&&i===2?" flow":""))});
+  $("#lMon").setAttribute("class","ln mon"+(st.cut?" cut":""));
+  $("#lCap").setAttribute("class","ln cap"+(st.cut?" cut":""));
+  tween(st.load);
+  $("#msg").innerHTML='<div class="swap"><span class="who" style="--g:'+G[st.g]+'">'+st.who+'</span><h3>'+st.h+'</h3><p>'+st.t+'</p><div class="alert'+(st.good?" good":"")+'">'+st.alert+'</div></div>';
+  $$(".st").forEach(function(b,i){b.removeAttribute("aria-current");b.classList.toggle("done",i<si);if(i===si)b.setAttribute("aria-current","step")});
+  $("#pk").innerHTML=st.pk.length?st.pk.map(function(r,i){return '<tr class="'+(r[5]||"")+'" style="animation-delay:'+i*90+'ms">'+r.slice(0,5).map(function(c){return "<td>"+esc(c)+"</td>"}).join("")+"</tr>"}).join(""):'<tr><td colspan="5" style="color:var(--mut)">Bu bosqichda Wireshark ishlatilmayapti.</td></tr>';
+}
+function stop(){if(timer){clearInterval(timer);timer=null;$("#play").textContent="Avtomatik ko'rsatish"}}
+$$(".sc").forEach(function(b){b.addEventListener("click",function(){stop();sc=b.dataset.s;si=0;$$(".sc").forEach(function(x){x.setAttribute("aria-pressed",x===b)});render()})});
+$$(".st").forEach(function(b){b.addEventListener("click",function(){stop();si=+b.dataset.i;render()})});
+$("#play").addEventListener("click",function(){
+  if(timer){stop();return}
+  si=0;render();$("#play").textContent="To'xtatish";
+  timer=setInterval(function(){si++;if(si>2){stop();si=2;return}render()},4200);
+});
+render();
+
+/* 03 baholar */
+var R=[["Narxi (arzonligi)",[5,3,5]],["O'rnatish osonligi",[2,5,5]],["Katta tarmoqqa moslashuvi",[5,3,1]],["24/7 avtomatik kuzatuv va ogohlantirish",[5,5,0]],["Paketni chuqur tahlil qilish",[1,1,5]]];
+var names=["Zabbix","PRTG","Wireshark"],keys=["zx","pr","ws"];
+$("#mt").innerHTML=R.map(function(r){return '<div class="mr"><h3>'+r[0]+'</h3><div class="bars">'+r[1].map(function(v,i){return '<div class="b"><span>'+names[i]+'</span><div class="track"><div class="fillb" data-w="'+v*20+'" style="--g:'+G[keys[i]]+'"></div></div><i>'+v+'</i></div>'}).join("")+'</div></div>'}).join("");
+setTimeout(function(){$$(".fillb").forEach(function(e){e.style.width=e.dataset.w+"%"})},300);
+
+/* 04 tanlov */
+var O=[
+ {q:"Byudjet yo'q, tarmoq katta",k:"zx",h:"Zabbix",p:"Bepul va minglab qurilmagacha o'sadi. Sozlashga vaqt ajrating, evaziga to'liq nazorat olasiz."},
+ {q:"Tez ishga tushirish kerak, tarmoq kichik",k:"pr",h:"PRTG",p:"Bir kechada o'rnatiladi, qurilmalarni o'zi topadi. 100 ga yaqin sensorgacha bepul sinab ko'rish mumkin."},
+ {q:"Internet sekin, sababi noma'lum",k:"ws",h:"Wireshark (monitoring bilan birga)",p:"Avval monitoring yuklama qayerda ekanini ko'rsatadi, keyin Wireshark aybdor paketni topadi."},
+ {q:"Talabaman, o'rganmoqchiman",k:"ws",h:"Avval Wireshark, keyin Zabbix",p:"Wireshark protokollarni tushunishni o'rgatadi va bepul. Keyin Zabbixni o'z kompyuteringizdagi virtual mashinada sinab ko'ring."}
+];
+function pick(i){
+  var o=O[i];
+  $$(".op").forEach(function(b,j){b.setAttribute("aria-pressed",j===i)});
+  $("#res").style.setProperty("--g",G[o.k]);
+  $("#res").innerHTML='<h3>'+o.h+'</h3><p>'+o.p+'</p>';
+}
+$("#opts").innerHTML=O.map(function(o,i){return '<button class="op" style="--g:'+G[o.k]+'" aria-pressed="false" data-i="'+i+'">'+o.q+'</button>'}).join("");
+$$(".op").forEach(function(b){b.addEventListener("click",function(){pick(+b.dataset.i)})});
+pick(0);
+})();
+</script>
+<script>
+(function(){
+var G={zx:"linear-gradient(135deg,#ff5a4d,#ffb347)",pr:"linear-gradient(135deg,#14d6a0,#1d9bf0)",ws:"linear-gradient(135deg,#3d7bff,#22d3ee)"};
+var NM={zx:"Zabbix",pr:"PRTG",ws:"Wireshark"};
+var $=function(s){return document.querySelector(s)};
+var $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
+function tp(k){return '<span class="tp" style="--g:'+G[k]+'">'+NM[k]+'</span>'}
+
+/* Wireshark filtr laboratoriyasi */
+var ROWS=[
+["10.0.2.12","8.8.8.8","DNS","Standard query A uz.wikipedia.org",["dns"]],
+["8.8.8.8","10.0.2.12","DNS","Standard query response A 198.51.100.5",["dns"]],
+["10.0.2.37","203.0.113.9","TCP","49822 → 6881 [PSH, ACK] Len=1448",["ip37"]],
+["10.0.2.37","203.0.113.77","TCP","[TCP Retransmission] 49830 → 443",["ip37","retr"]],
+["10.0.2.15","192.0.2.10","HTTP","GET /login HTTP/1.1",["http"]],
+["10.0.2.15","192.0.2.10","HTTP","POST /login  login=talaba&amp;parol=1234",["http"]],
+["10.0.2.41","192.0.2.20","TLS","Application Data (shifrlangan)",["tls"]],
+["10.0.2.37","203.0.113.77","TCP","[TCP Retransmission] 49830 → 443",["ip37","retr"]]
+];
+var FS=[
+["all","Filtrsiz","Hamma paket ko'rinadi. Katta tarmoqda bu minglab qator bo'ladi, shuning uchun filtr kerak."],
+["ip37","ip.addr == 10.0.2.37","Faqat PC-3 ishtirok etgan paketlar. Aybdor kompyuter bo'yicha tekshirishning birinchi qadami."],
+["dns","dns","Faqat nom so'rovlari. Sayt ochilmasa, avval DNS javob beryaptimi, shuni tekshiring."],
+["http","http","Shifrlanmagan veb trafik. Login va parol ochiq ko'rinib turibdi, shuning uchun HTTPS kerak."],
+["retr","tcp.analysis.retransmission","Qayta yuborilgan paketlar. Ularning ko'pligi yo'qotish yoki tiqilib qolishdan darak beradi."],
+["tls","tls","Shifrlangan trafik. Ulanish borligi ko'rinadi, lekin ichidagi ma'lumotni o'qib bo'lmaydi."]
+];
+function fl(k){
+  $$(".fchip").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.k===k)});
+  $$("#fr tr").forEach(function(tr,i){var on=k==="all"||ROWS[i][4].indexOf(k)>-1;tr.classList.toggle("off",!on)});
+  FS.forEach(function(f){if(f[0]===k)$("#fcap").textContent=f[2]});
+}
+$("#fr").innerHTML=ROWS.map(function(r){return "<tr>"+r.slice(0,4).map(function(c){return "<td>"+c+"</td>"}).join("")+"</tr>"}).join("");
+$("#fl").innerHTML=FS.map(function(f){return '<button class="fchip" aria-pressed="false" data-k="'+f[0]+'">'+f[1]+'</button>'}).join("");
+$$(".fchip").forEach(function(b){b.addEventListener("click",function(){fl(b.dataset.k)})});
+fl("all");
+
+/* Lug'at */
+var GL=[["SNMP","Tarmoq qurilmasi o'zi haqidagi ma'lumotni (port holati, trafik, harorat) monitoring dasturiga beradigan standart protokol."],["ICMP / ping","Qurilmaga kichik so'rov yuborib, javob kelishi va kechikish vaqtini o'lchash."],["Agent","Serverga o'rnatiladigan va ichki ko'rsatkichlarni (CPU, RAM, disk) yuboradigan kichik dastur."],["Trigger / sensor","Zabbixda trigger shartni tekshiradi, PRTGda sensor bitta ko'rsatkichni o'lchaydi. Chegaradan oshsa ogohlantirish chiqadi."],["Probe","PRTGda boshqa bino yoki filialga qo'yiladigan va ma'lumotni markazga yuboradigan yordamchi kuzatuvchi."],["SPAN (mirror) port","Switchning shunday porti: boshqa portlardagi trafikning nusxasi shu yerga beriladi va Wireshark ulangan noutbuk uni ushlaydi."],["pcap","Ushlangan paketlar saqlanadigan fayl. Uni keyinroq Wireshark'da ochib tahlil qilish mumkin."],["Baseline","Tarmoqning odatdagi, sog'lom holati. Unga solishtirib g'ayrioddiy narsani topish oson."]];
+$("#gl").innerHTML=GL.map(function(g){return "<details><summary>"+g[0]+"</summary><p>"+g[1]+"</p></details>"}).join("");
+
+/* Tashkilotlar */
+var U={
+ hume:"https://www.paessler.com/company/casestudies/success-story-hume-bank-and-prtg",
+ vb:"https://www.paessler.com/company/casestudies/ruesselsheimer_volksbank_nutzt_prtg",
+ zcs:"https://www.zabbix.com/case_studies",
+ zit:"https://blog.zabbix.com/zabbix-migration-in-a-mid-sized-bank-environment/13040/",
+ zbl:"https://blog.zabbix.com/category/case-study",
+ zus:"https://www.zabbix.com/users",
+ bau:"https://paessler.com/company/casestudies/bauhaus_universitaet_weimar_nutzt_prtg",
+ ste:"https://www.br.paessler.com/learn/casestudies/prtg_for_stevenson_university",
+ bbs:"https://www.paessler.com/company/casestudies/success-story-bbs-holzminden-and-prtg",
+ alb:"https://paessler.com/company/casestudies/success-story-colegio-albert-sabin-and-prtg",
+ pcs:"https://paessler.com/company/casestudies",
+ peer:"https://www.peerspot.com/questions/what-is-your-primary-use-case-for-wireshark"
+};
+var S=[
+{k:"bank",n:"Bank",why:"Bankda bir daqiqalik uzilish ham mijoz ishonchiga zarba beradi. ATM, filial, to'lov kanallari va serverlar doim ishlashi kerak.",
+ proc:[["pr","Filiallar, ATM va Eftpos terminallari aloqasi tirikligi"],["zx","Ma'lumotlar bazasi va to'lov serverlarining yuklamasi, disk va xotirasi"],["zx","Ko'p manbadagi loglarni bir joyda yig'ish"],["ws","Sekin yoki xato beradigan tranzaksiya trafigini paket darajasida tekshirish"]],
+ role:{zx:"Markaziy serverlar va loglar",pr:"Filial va ATM tarmog'i, tayyor hisobot",ws:"Faqat murakkab muammoda va ruxsat bilan"},
+ real:[
+  {o:"Hume Bank",c:"Avstraliya",t:"pr",x:"19 filial, 47 ATM va Eftpos aloqasi PRTG bilan lokal va masofaviy probelar orqali kuzatiladi. ATM o'chsa, bank darhol ogohlantiriladi.",u:U.hume},
+  {o:"Rüsselsheimer Volksbank",c:"Germaniya",t:"pr",x:"VMware asosidagi ichki bulut, SAN tizimi va uchta ESXi server PRTG bilan kuzatiladi.",u:U.vb},
+  {o:"SEB Bank",c:"",t:"zx",x:"Loglarni kuzatishdagi murakkabliklarni yagona Zabbix tizimi bilan hal qilgan.",u:U.zcs},
+  {o:"Italiyalik o'rta bank",c:"Italiya",t:"zx",x:"2019 oxirida bankda kamida 20 xil monitoring vositasi ishlatilgan. Zabbixga o'tish loyihasi ularni birlashtirishga qaratilgan.",u:U.zit}
+ ],
+ ss:"Kechqurun to'lovlar sekinlashdi. Zabbix to'lov serverida disk kechikishi oshganini ko'rsatdi. Wireshark ilovadan bazaga so'rovlar qayta yuborilayotganini ochdi. Sabab bazaga ulangan switch portining xatolari bo'ldi."},
+{k:"inst",n:"Institut va universitet",why:"Institutda yuzlab kompyuter, Wi-Fi, kutubxona va o'quv serverlari bor, IT xodimlari esa kam. Markaziy kuzatuv shu sababli kerak.",
+ proc:[["zx","Kompyuter xonalari switchlari va portlari (101, 102, 103-xonalar)"],["pr","Bir necha bino yoki kampus orasidagi kanallar"],["zx","Wi-Fi nuqtalari va o'quv serverlari (elektron kutubxona, test tizimi)"],["ws","Laboratoriyada protokollarni o'rgatish va tarmoq muammosini tahlil qilish"]],
+ role:{zx:"Katta kampus va o'rganish uchun bepul tanlov",pr:"Ko'p kampus, tez joriy qilish",ws:"Laboratoriya darslari va murakkab tahlil"},
+ real:[
+  {o:"Fukuoka University",c:"Yaponiya",t:"zx",x:"Kampus tarmog'ida 43 000 dan ortiq element Zabbix bilan kuzatiladi va tarmoq uzilishsiz ishlaydi.",u:U.zcs},
+  {o:"Zhongnan University of Economics and Law",c:"Xitoy",t:"zx",x:"Universitetning butun IT infratuzilmasi Zabbix bilan kompleks kuzatiladi.",u:U.zbl},
+  {o:"Lebanese International University",c:"Livan",t:"zx",x:"Cheklangan byudjetda Zabbix, PNETLab va Raspberry Pi 5 asosida arzon tarmoq laboratoriyasi qurilgan. Talabaga eng yaqin misol.",u:U.zcs},
+  {o:"Bauhaus University Weimar",c:"Germaniya",t:"pr",x:"5000 talabali universitet IT infratuzilmasi PRTG bilan yagona panelda. Probelar ma'lumotni shifrlab markazga yuboradi.",u:U.bau},
+  {o:"Stevenson University",c:"AQSh",t:"pr",x:"Bir necha kampus masofaviy probelar orqali kuzatiladi. Jamoa muammolarni avvalgidan ancha erta ko'ra boshlagan.",u:U.ste}
+ ],
+ ss:"Imtihon kuni 102-xonada onlayn test ochilmadi. Zabbix switchning bitta portida ko'p xato paketlar borligini ko'rsatdi. Kabel almashtirilgach, xatolar yo'qoldi. Bu holatda Wireshark kerak bo'lmadi."},
+{k:"mak",n:"Maktab",why:"Maktabda IT xodim ko'pincha bitta yoki ikkita, ular o'qituvchilik bilan band. Oson va tejamkor yechim kerak.",
+ proc:[["pr","Internet kanali va Wi-Fi nuqtalari holati"],["pr","Informatika xonasi kompyuterlari va printerlar tirikligi"],["zx","Elektron jurnal yoki imtihon serveri (agar maktabning o'zida bo'lsa)"],["ws","Informatika darsida tarmoq protokollarini ko'rsatish"]],
+ role:{zx:"Server bo'lsa va mutaxassis topilsa",pr:"Eng qulay: tez o'rnatiladi, kichik tarmoqda bepul",ws:"Dars vositasi sifatida"},
+ real:[
+  {o:"BBS Holzminden",c:"Germaniya",t:"pr",x:"Taxminan 110 o'qituvchili kasb-hunar maktabida uch nafar IT o'qituvchi maktab tarmog'ini bitta markaziy dastur bilan kuzatadi.",u:U.bbs},
+  {o:"Colégio Albert Sabin",c:"Braziliya",t:"pr",x:"IT bo'limi PRTGni raqobatchilardan tejamkorroq bo'lgani uchun tanlagan va maktab xizmatlariga ishonchni oshirishni maqsad qilgan.",u:U.alb}
+ ],
+ ss:"Dars vaqtida internet sekinlashdi. PRTG kanal 100% to'lganini ko'rsatdi. Wireshark bir necha kompyuter bir vaqtda yangilanish yuklayotganini topdi. Yangilanishlar kechga ko'chirildi."},
+{k:"dc",n:"Data center",why:"Data centerda yuzlab server, kommutator va saqlash tizimi bor. Harorat, quvvat va port holati uzilishdan oldin ko'rinishi kerak.",
+ proc:[["zx","Serverlarning CPU, xotira, disk va harorati (SNMP, IPMI, agent)"],["pr","Virtualizatsiya va saqlash tizimlari holati"],["zx","Port trafigi, uplink yuklamasi va SLA hisoboti"],["ws","Mijoz shikoyatidagi aniq oqimni paket darajasida tekshirish"]],
+ role:{zx:"Katta hajm, ko'p server, moslashuvchan triggerlar",pr:"O'rta data center va tez ko'rinish",ws:"Mijoz shikoyatini isbotlash yoki rad etish"},
+ real:[
+  {o:"Prodemge",c:"Braziliya",t:"zx",x:"Davlat IT kompaniyasi bulut, blokcheyn, telekom kanallar va davlat xizmatlarini Zabbix bilan kuzatadi. Ogohlantirishlar aniqligi 77% oshgani aytilgan.",u:U.zcs},
+  {o:"All IT Rooms",c:"",t:"pr",x:"Kompaniya ma'lumotiga ko'ra, PRTG ishlatilgach, ularning DCIM tizimida to'xtash bo'lmagan (0% downtime).",u:U.pcs}
+ ],
+ ss:"Serverlar xonasida harorat sekin ko'tarildi. Zabbix harorat triggeri bilan ogohlantirdi. Sovutgich tuzatilgach, birorta server o'chib qolmadi."},
+{k:"cc",n:"Call center",why:"Call centerda ovoz sifati hamma narsa. Internet biroz sekinlashsa ham operator va mijoz bir-birini eshitmay qoladi.",
+ proc:[["zx","IP-telefoniya serveri va SIP trunk tirikligi"],["pr","Internet kanali yuklamasi va operator kompyuterlari"],["zx","Ish vaqtida chegaralar: kechikish va kanal to'lishi bo'yicha ogohlantirish"],["ws","Ovoz sifati: jitter, paket yo'qotilishi, RTP oqimlari (VoIP tahlili)"]],
+ role:{zx:"Telefoniya serveri va kanal ko'rsatkichlari",pr:"Kichik call centerda umumiy panel",ws:"Eng ko'p kerak bo'ladigan soha: ovoz muammosi paketda ko'rinadi"},
+ real:[
+  {o:"Foydalanuvchi sharhi (nomsiz)",c:"PeerSpot",t:"ws",x:"Hindistondan AQShga qo'ng'iroq ishlamay qolganda Wireshark bilan paketlar ushlanib, paket tushib qolishi tekshirilgan.",u:U.peer},
+  {o:"Moliya kompaniyasi administratori",c:"PeerSpot",t:"ws",x:"Tarmoq administratori Wireshark'ni VoIP hodisalarini tahlil qilish uchun muhim vosita deb baholagan.",u:U.peer}
+ ],
+ note:"Bu sohada nomi ochiq aytilgan rasmiy keys topilmadi, shuning uchun nomlangan tashkilot ko'rsatmadim. Yuqoridagilar nomsiz foydalanuvchi sharhlari.",
+ ss:"Operatorlar \"ovoz uzilib eshitiladi\" dedi. Monitoring kanal tushlik paytida 90% to'lganini ko'rsatdi. Wireshark'ning VoIP bo'limida jitter va yo'qolgan RTP paketlari chiqdi. Sabab: bir vaqtda katta fayl yuklash. Yuklash vaqti ko'chirildi."},
+{k:"srv",n:"Server markazi va telekom",why:"Provayderlar, hosting va telekom kompaniyalar o'nlab mijoz va minglab qurilmani bir vaqtda kuzatadi.",
+ proc:[["zx","Ko'p mijozni bitta tizimda ajratib kuzatish"],["zx","Magistral kanallar, optik liniyalar va tayanch stansiyalar"],["zx","Mijozlar uchun SLA va hisobotlar"],["ws","Kanaldagi paket yo'qotilishi yoki marshrut xatosini aniqlash"]],
+ role:{zx:"Asosiy tanlov: bepul va ko'p mijozga mos",pr:"O'rta provayder, ko'rinish tez kerak bo'lsa",ws:"Chuqur muammo va xavfsizlik tekshiruvi"},
+ real:[
+  {o:"T-Systems",c:"",t:"zx",x:"Boshqariladigan xizmat provayderi 50 dan ortiq mijozning monitoringini bitta Zabbix muhitida birlashtirgan.",u:U.zcs},
+  {o:"Zain Bahrain, WOM, XS4ALL",c:"Bahrayn, Chili, Niderlandiya",t:"zx",x:"Zabbix rasmiy foydalanuvchilar ro'yxatida telekom va internet provayderlar sifatida ko'rsatilgan.",u:U.zus},
+  {o:"Yevropa Kosmik Agentligi",c:"",t:"zx",x:"Zabbix yuklar (payload) holatini kuzatishda va ogohlantirishlarga real vaqtda javob berishda ishlatiladi.",u:U.zcs}
+ ],
+ ss:"Mijoz \"internet uzilib qoladi\" dedi. Monitoring magistral kanalda paket yo'qotilishini ko'rsatdi. Wireshark ushlaganda TCP qayta yuborishlar juda ko'p chiqdi. Sabab optik moduldagi nosozlik bo'ldi."}
+];
+var cur=0;
+function org(i){
+  cur=i;var s=S[i];
+  $$(".sct").forEach(function(b,j){b.setAttribute("aria-selected",j===i)});
+  var h='<div class="ohead swap"><h3>'+s.n+'</h3><p>'+s.why+'</p></div>';
+  h+='<div class="og swap"><div class="card"><h4>Nimalar kuzatiladi</h4><ul class="pl">'+s.proc.map(function(p){return '<li>'+tp(p[0])+'<span>'+p[1]+'</span></li>'}).join("")+'</ul></div>';
+  h+='<div class="card"><h4>Har dasturning roli</h4><div class="rl">'+["zx","pr","ws"].map(function(k){return '<div>'+tp(k)+s.role[k]+'</div>'}).join("")+'</div></div></div>';
+  h+='<div class="rh">Real misollar</div><div class="rg">'+s.real.map(function(r,n){return '<div class="rc" style="--g:'+G[r.t]+';animation-delay:'+n*70+'ms">'+tp(r.t)+'<h5>'+r.o+(r.c?'<small>'+r.c+'</small>':'')+'</h5><p>'+r.x+'</p><a href="'+r.u+'" target="_blank" rel="noopener">Manba</a></div>'}).join("")+'</div>';
+  if(s.note)h+='<p class="ns" style="margin:-6px 0 16px">'+s.note+'</p>';
+  h+='<div class="typ"><b>Tipik ssenariy (o\'quv uchun to\'qilgan)</b>'+s.ss+'</div>';
+  $("#orgp").innerHTML=h;
+}
+$("#sec").innerHTML=S.map(function(s,i){return '<button class="sct" role="tab" aria-selected="false" data-i="'+i+'">'+s.n+'</button>'}).join("");
+$$(".sct").forEach(function(b){b.addEventListener("click",function(){org(+b.dataset.i)})});
+org(0);
+})();
+</script>
+</body>
+</html>
